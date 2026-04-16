@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketing ROI Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161922;
+    --bg3: #1e2230;
+    --bg4: #252a3a;
+    --border: #2e3347;
+    --border2: #3a4060;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #5a5f78;
+    --accent: #4f6ef7;
+    --accent2: #3d5de0;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --purple: #a855f7;
+    --teal: #14b8a6;
+    --orange: #f97316;
+    --radius: 10px;
+    --radius2: 6px;
+    --transition: 0.15s ease;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+  /* Layout */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+  #sidebar { width: 224px; min-width: 224px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+  #main { flex: 1; overflow-y: auto; overflow-x: hidden; background: var(--bg); }
+
+  /* Sidebar */
+  .sidebar-logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo h1 { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+  .sidebar-logo p { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .nav-section { padding: 14px 0 4px; }
+  .nav-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .09em; padding: 0 18px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 18px; font-size: 13px; color: var(--text2); cursor: pointer; transition: background var(--transition), color var(--transition); }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--bg3); color: var(--text); border-right: 2px solid var(--accent); font-weight: 500; }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .sidebar-bottom { margin-top: auto; padding: 12px 0; border-top: 1px solid var(--border); }
+
+  /* Page */
+  .page { display: none; padding: 28px 32px; min-height: 100%; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -.01em; }
+  .page-subtitle { font-size: 13px; color: var(--text2); margin-top: 5px; }
+
+  /* Cards */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color var(--transition); }
+  .card:hover { border-color: var(--border2); }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 4px; }
+  .card-value { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* Grids */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-bottom: 20px; }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-green { background: rgba(34,197,94,.15); color: #4ade80; }
+  .badge-red { background: rgba(239,68,68,.15); color: #f87171; }
+  .badge-yellow { background: rgba(245,158,11,.15); color: #fbbf24; }
+  .badge-blue { background: rgba(79,110,247,.15); color: #818cf8; }
+  .badge-purple { background: rgba(168,85,247,.15); color: #c084fc; }
+  .badge-gray { background: rgba(139,144,168,.15); color: var(--text2); }
+  .verdict-winning { background: rgba(34,197,94,.12); color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+  .verdict-needs { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.2); }
+  .verdict-losing { background: rgba(239,68,68,.12); color: #f87171; border: 1px solid rgba(239,68,68,.2); }
+  .verdict-incomplete { background: rgba(139,144,168,.1); color: var(--text2); border: 1px solid var(--border); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg3); color: var(--text3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; user-select: none; }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--text); }
+  th.sort-asc::after { content: ' ↑'; color: var(--accent); }
+  th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.025); cursor: pointer; }
+  .td-muted { color: var(--text2); }
+  .td-num { font-variant-numeric: tabular-nums; }
+  .td-small { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all var(--transition); border: 1px solid; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn-secondary { background: transparent; border-color: var(--border2); color: var(--text); }
+  .btn-secondary:hover { background: var(--bg3); }
+  .btn-danger { background: transparent; border-color: rgba(239,68,68,.4); color: var(--red); }
+  .btn-danger:hover { background: rgba(239,68,68,.1); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { background: transparent; border-color: var(--border); color: var(--text2); padding: 5px 8px; }
+  .btn-icon:hover { background: var(--bg3); color: var(--text); }
+
+  /* Forms */
+  .form-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; }
+  .form-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--text2); }
+  input[type=text], input[type=number], input[type=date], select, textarea {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius2);
+    color: var(--text); font-size: 13px; padding: 8px 11px; outline: none; width: 100%;
+    transition: border-color var(--transition); font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--bg4); }
+  select option { background: var(--bg3); }
+  textarea { resize: vertical; min-height: 82px; }
+  .required::after { content: ' *'; color: var(--red); }
+
+  /* Charts */
+  .chart-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+  .chart-wrap { position: relative; }
+
+  /* Filters */
+  .filters-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .search-input { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); color: var(--text); font-size: 13px; padding: 7px 12px; outline: none; min-width: 200px; transition: border-color var(--transition); }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-select { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); color: var(--text); font-size: 13px; padding: 7px 10px; outline: none; cursor: pointer; transition: border-color var(--transition); }
+  .filter-select:focus { border-color: var(--accent); }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 1000; align-items: flex-start; justify-content: center; padding: 40px 20px; overflow-y: auto; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 860px; }
+  .modal-header { padding: 22px 26px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; position: sticky; top: 0; background: var(--bg2); z-index: 1; border-radius: 14px 14px 0 0; gap: 16px; }
+  .modal-title { font-size: 17px; font-weight: 700; line-height: 1.3; flex: 1; }
+  .modal-close { background: none; border: none; color: var(--text2); font-size: 20px; cursor: pointer; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+  .modal-close:hover { background: var(--bg3); color: var(--text); }
+  .modal-body { padding: 22px 26px; max-height: calc(90vh - 120px); overflow-y: auto; }
+
+  /* Detail */
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .detail-grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 18px; }
+  .detail-item { background: var(--bg3); border-radius: var(--radius2); padding: 10px 14px; }
+  .detail-label { font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+  .detail-value { font-size: 14px; color: var(--text); font-weight: 500; }
+  .detail-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 10px; padding-top: 4px; }
+
+  /* Conversion funnel */
+  .funnel-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 18px; }
+  .funnel-item { background: var(--bg3); border-radius: var(--radius2); padding: 10px 12px; text-align: center; border: 1px solid var(--border); }
+  .funnel-pct { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .funnel-label { font-size: 10px; color: var(--text3); margin-top: 3px; text-transform: uppercase; letter-spacing: .04em; }
+
+  /* Channel library */
+  .channel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .channel-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; cursor: pointer; transition: all var(--transition); }
+  .channel-card:hover { border-color: var(--border2); background: var(--bg3); transform: translateY(-1px); }
+  .channel-icon { font-size: 22px; margin-bottom: 10px; }
+  .channel-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .channel-count { font-size: 12px; color: var(--text2); }
+  .channel-roi { font-size: 12px; font-weight: 600; margin-top: 6px; }
+
+  /* Stats */
+  .stat-positive { color: var(--green); }
+  .stat-negative { color: var(--red); }
+  .stat-neutral { color: var(--text2); }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 22px; gap: 0; }
+  .tab { padding: 10px 18px; font-size: 13px; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all var(--transition); }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Empty */
+  .empty { text-align: center; padding: 52px 20px; }
+  .empty-icon { font-size: 36px; margin-bottom: 14px; }
+  .empty-text { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; color: var(--text2); }
+
+  /* Misc */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  .note-block { background: var(--bg3); border-radius: var(--radius2); padding: 11px 14px; font-size: 13px; line-height: 1.6; color: var(--text); }
+  .note-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); margin-bottom: 6px; }
+  .ts-line { font-size: 11px; color: var(--text3); }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 22px; right: 22px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 13px 20px; font-size: 13px; color: var(--text); z-index: 9999; transform: translateY(100px); opacity: 0; transition: all .3s; pointer-events: none; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Print */
+  @media print {
+    #sidebar, .btn, .filters-bar, .modal-overlay, #toast { display: none !important; }
+    #main { overflow: visible; }
+    .page { display: block !important; padding: 0 !important; }
+    .page:not(.active) { display: none !important; }
+    body { background: #fff; color: #000; font-size: 12px; }
+    .card, .chart-card, .form-section, .table-wrap { border: 1px solid #ddd !important; background: #fff !important; }
+    .card-title, .td-muted, .detail-label { color: #666 !important; }
+    .card-value, .detail-value { color: #000 !important; }
+    th { background: #f5f5f5 !important; color: #333 !important; }
+    .stat-positive { color: #16a34a !important; }
+    .stat-negative { color: #dc2626 !important; }
+  }
+
+  @media (max-width: 960px) {
+    .page { padding: 20px 18px; }
+    .grid-4 { grid-template-columns: repeat(2,1fr); }
+    .grid-3 { grid-template-columns: repeat(2,1fr); }
+    .form-grid { grid-template-columns: repeat(2,1fr); }
+    .form-grid-4 { grid-template-columns: repeat(2,1fr); }
+    .funnel-grid { grid-template-columns: repeat(3,1fr); }
+    .detail-grid-4 { grid-template-columns: repeat(2,1fr); }
+  }
+
+  .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .flex-gap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mb8 { margin-bottom: 8px; } .mb16 { margin-bottom: 16px; } .mb20 { margin-bottom: 20px; } .mb24 { margin-bottom: 24px; }
+  .mt8 { margin-top: 8px; } .mt16 { margin-top: 16px; }
+  .fw600 { font-weight: 600; } .fs11 { font-size: 11px; } .fs12 { font-size: 12px; }
+  .text2 { color: var(--text2); } .text3 { color: var(--text3); }
+
+  /* Winners/Losers tables */
+  .wl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <h1>ROI Tracker</h1>
+      <p>Marketing Intelligence</p>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Campaigns</div>
+      <div class="nav-item" data-page="library" onclick="showPage('library')">
+        <span class="nav-icon">📚</span> Marketing Library
+      </div>
+      <div class="nav-item" data-page="campaigns" onclick="showPage('campaigns')">
+        <span class="nav-icon">🗂</span> Campaign Runs
+      </div>
+      <div class="nav-item" data-page="add" onclick="showPage('add'); resetForm()">
+        <span class="nav-icon">➕</span> Add Campaign
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" data-page="reports" onclick="showPage('reports')">
+        <span class="nav-icon">📈</span> Reports
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="nav-item" data-page="settings" onclick="showPage('settings')">
+        <span class="nav-icon">⚙️</span> Settings & Backup
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle">Marketing performance at a glance</div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-secondary btn-sm" onclick="exportPDF('dashboard')">📄 Export PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨 Print</button>
+        </div>
+      </div>
+      <div class="grid-4" id="kpi-cards"></div>
+      <div class="grid-4" id="kpi-cards2"></div>
+      <div class="grid-3 mb24" id="best-worst-cards"></div>
+
+      <!-- Winners / Losers tables -->
+      <div class="wl-row">
+        <div class="chart-card">
+          <div class="section-title">🏆 Top 5 Winning Campaigns</div>
+          <div class="table-wrap" id="winners-table-wrap"></div>
+        </div>
+        <div class="chart-card">
+          <div class="section-title">⛔ Bottom 5 Losing Campaigns</div>
+          <div class="table-wrap" id="losers-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid-2 mb20">
+        <div class="chart-card">
+          <div class="chart-title">Spend by Channel</div>
+          <div class="chart-wrap" style="height:240px"><canvas id="chart-spend" role="img" aria-label="Spend by channel">Spend by channel</canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">ROI % by Channel</div>
+          <div class="chart-wrap" style="height:240px"><canvas id="chart-roi" role="img" aria-label="ROI by channel">ROI by channel</canvas></div>
+        </div>
+      </div>
+      <div class="grid-2 mb20">
+        <div class="chart-card">
+          <div class="chart-title">Leads by Channel</div>
+          <div class="chart-wrap" style="height:240px"><canvas id="chart-leads" role="img" aria-label="Leads by channel">Leads by channel</canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Profit by Channel</div>
+          <div class="chart-wrap" style="height:240px"><canvas id="chart-profit" role="img" aria-label="Profit by channel">Profit by channel</canvas></div>
+        </div>
+      </div>
+      <div class="chart-card mb24">
+        <div class="chart-title">Guerrilla Tactic Performance (ROI %)</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chart-guerrilla" role="img" aria-label="Guerrilla tactic performance">Guerrilla tactic performance</canvas></div>
+      </div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div id="page-library" class="page">
+      <div class="page-header">
+        <div class="page-title">Marketing Library</div>
+        <div class="page-subtitle">All channels — click to view campaign runs</div>
+      </div>
+      <div class="channel-grid" id="channel-grid"></div>
+    </div>
+
+    <!-- CAMPAIGNS -->
+    <div id="page-campaigns" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Campaign Runs</div>
+          <div class="page-subtitle">All campaigns across all channels</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="showPage('add'); resetForm()">+ Add Campaign</button>
+      </div>
+      <div class="filters-bar">
+        <input class="search-input" id="search-campaigns" placeholder="🔍  Search campaigns..." oninput="renderCampaignsTable()">
+        <select class="filter-select" id="filter-channel" onchange="updateTacticFilter(); renderCampaignsTable()" style="min-width:150px">
+          <option value="">All Channels</option>
+        </select>
+        <select class="filter-select" id="filter-tactic" onchange="renderCampaignsTable()" style="min-width:160px">
+          <option value="">All Tactics</option>
+        </select>
+        <select class="filter-select" id="filter-status" onchange="renderCampaignsTable()">
+          <option value="">All Statuses</option>
+          <option>Planned</option><option>Active</option><option>Paused</option><option>Completed</option>
+        </select>
+        <select class="filter-select" id="filter-verdict" onchange="renderCampaignsTable()">
+          <option value="">All Verdicts</option>
+          <option>Winner</option><option>Break-even</option><option>Loser</option><option>Needs Retest</option><option>Incomplete Test</option>
+        </select>
+        <input class="filter-select" type="text" id="filter-zip" placeholder="ZIP" style="width:90px" oninput="renderCampaignsTable()">
+        <button class="btn btn-secondary btn-sm" onclick="clearFilters()">✕ Clear</button>
+      </div>
+      <div class="table-wrap">
+        <table id="campaigns-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="name" onclick="setSort('name')">Campaign</th>
+              <th>Channel</th>
+              <th>Status</th>
+              <th class="sortable" data-sort="start" onclick="setSort('start')">Start</th>
+              <th class="sortable" data-sort="spend" onclick="setSort('spend')">Spend</th>
+              <th class="sortable" data-sort="leads" onclick="setSort('leads')">Leads</th>
+              <th class="sortable" data-sort="deals" onclick="setSort('deals')">Deals</th>
+              <th class="sortable" data-sort="revenue" onclick="setSort('revenue')">Revenue</th>
+              <th class="sortable" data-sort="roi" onclick="setSort('roi')">ROI %</th>
+              <th>Insight</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="campaigns-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADD CAMPAIGN -->
+    <div id="page-add" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title" id="form-title">Add New Campaign</div>
+          <div class="page-subtitle">Track every detail to make smarter decisions</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="showPage('campaigns')">← Back</button>
+      </div>
+      <form id="campaign-form" onsubmit="saveCampaign(event)">
+        <input type="hidden" id="f-id">
+
+        <div class="form-section">
+          <div class="form-section-title">Basic Information</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label class="required">Campaign Name</label>
+              <input type="text" id="f-name" placeholder="e.g. Door Hangers – 40214 Vacant Homes – April 2026" required>
+            </div>
+            <div class="form-group">
+              <label class="required">Marketing Channel</label>
+              <select id="f-channel" onchange="toggleGuerrillaFields()" required>
+                <option value="">Select channel...</option>
+              </select>
+            </div>
+            <div class="form-group" id="tactic-group" style="display:none">
+              <label class="required">Tactic Type</label>
+              <select id="f-tactic">
+                <option value="">Select tactic...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Audience / Target List</label>
+              <input type="text" id="f-audience" placeholder="e.g. Absentee Owners, Vacant Homes">
+            </div>
+            <div class="form-group">
+              <label>Area / ZIP Code</label>
+              <input type="text" id="f-zip" placeholder="e.g. 40214">
+            </div>
+            <div class="form-group">
+              <label>City</label>
+              <input type="text" id="f-city" placeholder="e.g. Louisville">
+            </div>
+            <div class="form-group">
+              <label>State</label>
+              <input type="text" id="f-state" placeholder="e.g. KY">
+            </div>
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" id="f-start">
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input type="date" id="f-end">
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="f-status">
+                <option>Planned</option><option>Active</option><option>Paused</option><option>Completed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Budget & Cost Tracking</div>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Planned Budget ($)</label>
+              <input type="number" id="f-budget" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>Actual Spend ($)</label>
+              <input type="number" id="f-actual-spend" placeholder="0.00" min="0" step="0.01" oninput="calcTotals()">
+            </div>
+            <div class="form-group">
+              <label>Printing Cost ($)</label>
+              <input type="number" id="f-print-cost" placeholder="0.00" min="0" step="0.01" oninput="calcTotals()">
+            </div>
+            <div class="form-group">
+              <label>Placement Cost ($)</label>
+              <input type="number" id="f-placement-cost" placeholder="0.00" min="0" step="0.01" oninput="calcTotals()">
+            </div>
+            <div class="form-group">
+              <label>Labor Cost ($)</label>
+              <input type="number" id="f-labor-cost" placeholder="0.00" min="0" step="0.01" oninput="calcTotals()">
+            </div>
+            <div class="form-group">
+              <label>Other Costs ($)</label>
+              <input type="number" id="f-other-costs" placeholder="0.00" min="0" step="0.01" oninput="calcTotals()">
+            </div>
+            <div class="form-group">
+              <label>Total Spend ($) <span style="color:var(--accent);font-size:11px">(auto)</span></label>
+              <input type="number" id="f-total-spend" placeholder="0.00" style="background:var(--bg4)" readonly>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Performance Tracking</div>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Leads Generated</label>
+              <input type="number" id="f-leads" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Appointments Set</label>
+              <input type="number" id="f-appointments" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Offers Made</label>
+              <input type="number" id="f-offers" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Contracts Signed</label>
+              <input type="number" id="f-contracts" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Closed Deals</label>
+              <input type="number" id="f-deals" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Revenue Generated ($)</label>
+              <input type="number" id="f-revenue" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>Profit Generated ($)</label>
+              <input type="number" id="f-profit" placeholder="0.00" step="0.01">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section" id="guerrilla-section" style="display:none">
+          <div class="form-section-title">Guerrilla-Specific Fields</div>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Quantity Distributed</label>
+              <input type="number" id="f-qty" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>QR Code Scans</label>
+              <input type="number" id="f-qr-scans" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Calls Received</label>
+              <input type="number" id="f-calls" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Texts Received</label>
+              <input type="number" id="f-texts" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Visibility Score (1–10)</label>
+              <input type="number" id="f-visibility" placeholder="5" min="1" max="10">
+            </div>
+            <div class="form-group">
+              <label>Area Quality Score (1–10)</label>
+              <input type="number" id="f-area-quality" placeholder="5" min="1" max="10">
+            </div>
+            <div class="form-group">
+              <label>Compliance Risk</label>
+              <select id="f-compliance">
+                <option value="">Select...</option>
+                <option>Low</option><option>Medium</option><option>High</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Removed Quickly?</label>
+              <select id="f-removed">
+                <option value="">Select...</option>
+                <option>Yes</option><option>No</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Weather Impact</label>
+              <input type="text" id="f-weather" placeholder="e.g. Rainy, affected distribution">
+            </div>
+            <div class="form-group full">
+              <label>Message / Call-To-Action Used</label>
+              <input type="text" id="f-cta" placeholder="e.g. We Buy Houses Fast – Call/Text (502) 555-1234">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Evaluation & Learnings</div>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Final Verdict</label>
+              <select id="f-verdict">
+                <option value="">Select...</option>
+                <option>Winner</option><option>Break-even</option><option>Loser</option><option>Needs Retest</option><option>Incomplete Test</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Would Run Again?</label>
+              <select id="f-run-again">
+                <option value="">Select...</option>
+                <option>Yes</option><option>No</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Execution Rating (1–10)</label>
+              <input type="number" id="f-exec-rating" placeholder="5" min="1" max="10">
+            </div>
+            <div class="form-group">
+              <label>Lead Quality Rating (1–10)</label>
+              <input type="number" id="f-lead-quality" placeholder="5" min="1" max="10">
+            </div>
+            <div class="form-group">
+              <label>Repeat Potential (1–10)</label>
+              <input type="number" id="f-repeat-potential" placeholder="5" min="1" max="10">
+            </div>
+          </div>
+          <div class="form-grid-2 mt16">
+            <div class="form-group">
+              <label>Why It Worked</label>
+              <textarea id="f-why-worked" placeholder="What drove results?"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Why It Failed</label>
+              <textarea id="f-why-failed" placeholder="What caused underperformance?"></textarea>
+            </div>
+            <div class="form-group">
+              <label>What I Learned</label>
+              <textarea id="f-learned" placeholder="Key takeaways..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>What I Would Change Next Time</label>
+              <textarea id="f-changes" placeholder="Improvements for next run..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>What I Should Never Do Again</label>
+              <textarea id="f-never" placeholder="Mistakes to avoid..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <textarea id="f-notes" placeholder="Any additional notes..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-gap mt16 mb24">
+          <button type="submit" class="btn btn-primary">💾 Save Campaign</button>
+          <button type="button" class="btn btn-secondary" onclick="showPage('campaigns')">Cancel</button>
+          <span id="form-last-updated" class="fs12 text3" style="margin-left:8px"></span>
+        </div>
+      </form>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="page-reports" class="page">
+      <div class="page-header flex-between">
+        <div>
+          <div class="page-title">Reports</div>
+          <div class="page-subtitle">Data-driven decisions — what to scale, what to stop</div>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-secondary btn-sm" onclick="exportPDF('reports')">📄 Export PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨 Print</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('tab-top-channels', this)">Top Channels</div>
+        <div class="tab" onclick="switchTab('tab-guerrilla', this)">Guerrilla Tactics</div>
+        <div class="tab" onclick="switchTab('tab-zip', this)">By ZIP Code</div>
+        <div class="tab" onclick="switchTab('tab-history', this)">Campaign History</div>
+      </div>
+
+      <div id="tab-top-channels" class="tab-content active">
+        <div class="grid-2 mb16">
+          <div class="chart-card">
+            <div class="chart-title">Best Channels by ROI %</div>
+            <div class="chart-wrap" style="height:260px"><canvas id="rpt-best-roi" role="img" aria-label="Best channels ROI">Best channels ROI</canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Best Channels by Profit</div>
+            <div class="chart-wrap" style="height:260px"><canvas id="rpt-best-profit" role="img" aria-label="Best channels profit">Best channels profit</canvas></div>
+          </div>
+        </div>
+        <div class="chart-card mb16">
+          <div class="chart-title">Worst Channels – Total Spend vs Zero Returns</div>
+          <div class="chart-wrap" style="height:220px"><canvas id="rpt-worst" role="img" aria-label="Worst channels">Worst channels</canvas></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Channel</th><th># Runs</th><th>Total Spend</th><th>Total Revenue</th><th>Total Profit</th><th>ROI %</th><th>Leads</th><th>CPL</th><th>Cost/Deal</th><th>Lead→Close</th></tr></thead>
+            <tbody id="rpt-channels-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-guerrilla" class="tab-content">
+        <div class="chart-card mb16">
+          <div class="chart-title">Guerrilla Tactics – ROI % Comparison</div>
+          <div class="chart-wrap" style="height:280px"><canvas id="rpt-guerrilla-roi" role="img" aria-label="Guerrilla tactic ROI">Guerrilla tactic ROI</canvas></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tactic Type</th><th># Runs</th><th>Total Spend</th><th>Leads</th><th>Deals</th><th>ROI %</th><th>CPL</th><th>Lead→Close</th><th>Run Again?</th></tr></thead>
+            <tbody id="rpt-guerrilla-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-zip" class="tab-content">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ZIP Code</th><th>City</th><th>Campaigns</th><th>Total Spend</th><th>Leads</th><th>Deals</th><th>Revenue</th><th>ROI %</th></tr></thead>
+            <tbody id="rpt-zip-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-history" class="tab-content">
+        <div class="chart-card mb16">
+          <div class="chart-title">Campaign Performance Over Time (Spend vs Revenue)</div>
+          <div class="chart-wrap" style="height:260px"><canvas id="rpt-history" role="img" aria-label="Campaign history">Campaign history</canvas></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Campaign</th><th>Channel</th><th>Start</th><th>Spend</th><th>Revenue</th><th>Profit</th><th>ROI %</th><th>L→Close</th><th>Verdict</th></tr></thead>
+            <tbody id="rpt-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <div class="page-title">Settings & Backup</div>
+        <div class="page-subtitle">Manage your data and exports</div>
+      </div>
+      <div class="grid-2">
+        <div class="form-section">
+          <div class="form-section-title">📤 Export Data</div>
+          <p class="text2 fs12 mb16">Download all campaign data as a JSON backup file.</p>
+          <div class="flex-gap">
+            <button class="btn btn-primary" onclick="exportJSON()">Export JSON Backup</button>
+            <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">📥 Import Data</div>
+          <p class="text2 fs12 mb16">Restore from a JSON backup. This replaces current data.</p>
+          <input type="file" id="import-file" accept=".json" onchange="importJSON(this)" style="display:none">
+          <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">Choose JSON File</button>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">📄 PDF Export</div>
+          <p class="text2 fs12 mb16">Export a clean PDF summary of your data.</p>
+          <div class="flex-gap">
+            <button class="btn btn-secondary" onclick="exportPDF('dashboard')">Dashboard PDF</button>
+            <button class="btn btn-secondary" onclick="exportPDF('reports')">Reports PDF</button>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">⚠️ Danger Zone</div>
+          <p class="text2 fs12 mb16">Permanently delete all campaign data. Cannot be undone.</p>
+          <button class="btn btn-danger" onclick="clearAllData()">Clear All Data</button>
+        </div>
+      </div>
+      <div class="form-section mt16">
+        <div class="form-section-title">📊 Data Summary</div>
+        <div class="grid-4" id="settings-stats"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Campaign Detail Modal -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Campaign Detail</div>
+      <div class="flex-gap" style="flex-shrink:0">
+        <button class="btn btn-secondary btn-sm" id="modal-edit-btn">✏️ Edit</button>
+        <button class="btn btn-secondary btn-sm" id="modal-dupe-btn">📋 Duplicate</button>
+        <button class="btn btn-secondary btn-sm" id="modal-pdf-btn">📄 PDF</button>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// CONSTANTS
+// ============================================================
+const CHANNELS = [
+  'Facebook Ads','Google Ads','SEO','Direct Mail','Cold Calling',
+  'SMS Campaign','Email Campaign','Referral Program','Networking',
+  'Door Knocking','Yard Signs','Bandit Signs','Flyers',
+  'Guerrilla / Street Marketing','Community Outreach','Vehicle Branding',
+  'Open Houses','Partnerships','Other'
+];
+
+const GUERRILLA_TACTICS = [
+  'Door Hanger Drop','Flyer Posting','Hand-to-Hand Flyer Distribution',
+  'Car Windshield Flyers','Bandit Signs','Yard Signs','Sticker Campaign',
+  'Business Card Drops','Local Bulletin Board Posting','Tear-Off Tab Flyers',
+  'Event Handouts','Neighborhood Canvassing','Door Knocking',
+  'Referral Partner Drop-Ins','Open House Pop-In Marketing','QR Code Posters',
+  'Sidewalk Sign Placement','Community Board Ads','Coffee Shop Flyer Placement',
+  'Laundromat Flyer Placement','Gas Station Flyer Placement','Barber Shop Flyer Placement',
+  'Corner Sign Wave / Human Sign','Vehicle Magnet / Car Branding','Guerrilla Giveaway',
+  'Street Promo Table','Local Meetup Networking Push','Apartment Complex Flyer Drop',
+  'Absentee Owner Neighborhood Drop','Vacant Property Notice Drop',
+  'Distressed Property Door Drop','Other'
+];
+
+const CHANNEL_ICONS = {
+  'Facebook Ads':'📘','Google Ads':'🔍','SEO':'🌐','Direct Mail':'📬',
+  'Cold Calling':'📞','SMS Campaign':'💬','Email Campaign':'📧',
+  'Referral Program':'🤝','Networking':'👥','Door Knocking':'🚪',
+  'Yard Signs':'🪧','Bandit Signs':'📌','Flyers':'📄',
+  'Guerrilla / Street Marketing':'⚡','Community Outreach':'🏘',
+  'Vehicle Branding':'🚗','Open Houses':'🏠','Partnerships':'🤲','Other':'📦'
+};
+
+const CHART_PALETTE = ['#4f6ef7','#22c55e','#f59e0b','#ef4444','#a855f7','#14b8a6','#f97316','#e11d48','#06b6d4','#84cc16','#ec4899','#8b5cf6'];
+
+const SEED_DATA = [
+  {
+    id:'seed-1', name:'Facebook Ads – Louisville Seller Leads – March 2026',
+    channel:'Facebook Ads', tactic:'', audience:'Motivated Sellers',
+    zip:'40205', city:'Louisville', state:'KY',
+    start:'2026-03-01', end:'2026-03-31', status:'Completed',
+    budget:1500, actualSpend:0, printCost:0, placementCost:1350, laborCost:0, otherCosts:150,
+    totalSpend:1500, leads:12, appointments:4, offers:3, contracts:2, deals:1,
+    revenue:8500, profit:3200,
+    qty:0, qrScans:0, calls:6, texts:8, visibility:0, areaQuality:0, compliance:'', removed:'', weather:'', cta:'',
+    verdict:'Winner', runAgain:'Yes', execRating:8, leadQuality:7, repeatPotential:9,
+    whyWorked:'Targeted lookalike audience of past sellers. Strong creative with urgency.',
+    whyFailed:'', learned:'Facebook works well for motivated sellers in this market.',
+    changes:'Test video ads next time.', never:'Never run without a retargeting audience.',
+    notes:'Best ROI of Q1. Scale in April.',
+    createdAt:'2026-03-31T10:00:00Z', updatedAt:'2026-03-31T10:00:00Z'
+  },
+  {
+    id:'seed-2', name:'Direct Mail – Absentee Owners 40214 – April 2026',
+    channel:'Direct Mail', tactic:'', audience:'Absentee Owners',
+    zip:'40214', city:'Louisville', state:'KY',
+    start:'2026-04-01', end:'2026-04-30', status:'Active',
+    budget:800, actualSpend:0, printCost:350, placementCost:0, laborCost:80, otherCosts:20,
+    totalSpend:450, leads:5, appointments:2, offers:1, contracts:1, deals:0,
+    revenue:0, profit:0,
+    qty:500, qrScans:0, calls:5, texts:2, visibility:0, areaQuality:0, compliance:'', removed:'', weather:'', cta:'',
+    verdict:'Needs Retest', runAgain:'Yes', execRating:7, leadQuality:6, repeatPotential:7,
+    whyWorked:'Clean postcard design, personal message.', whyFailed:'No deals closed yet – pipeline still active.',
+    learned:'Need 4–6 week follow-up window before judging.', changes:'Add yellow letter approach next run.',
+    never:'', notes:'2 active leads in pipeline. Watching closely.',
+    createdAt:'2026-04-01T09:00:00Z', updatedAt:'2026-04-01T09:00:00Z'
+  },
+  {
+    id:'seed-3', name:'Door Hanger Drop – Vacant Homes 40215 – April 2026',
+    channel:'Guerrilla / Street Marketing', tactic:'Door Hanger Drop',
+    audience:'Vacant Homeowners', zip:'40215', city:'Louisville', state:'KY',
+    start:'2026-04-05', end:'2026-04-05', status:'Completed',
+    budget:200, actualSpend:0, printCost:110, placementCost:0, laborCost:60, otherCosts:10,
+    totalSpend:180, leads:3, appointments:1, offers:1, contracts:0, deals:0,
+    revenue:0, profit:0,
+    qty:300, qrScans:22, calls:3, texts:5, visibility:7, areaQuality:6, compliance:'Low',
+    removed:'No', weather:'Clear – good day for drops', cta:'We Buy Vacant Houses As-Is. Call/Text (502) 555-0101',
+    verdict:'Needs Retest', runAgain:'Yes', execRating:8, leadQuality:5, repeatPotential:8,
+    whyWorked:'High foot traffic in target neighborhood. QR code performed well.',
+    whyFailed:'Some properties already listed.', learned:'Pre-screen for recently listed properties.',
+    changes:'Add urgency messaging and deadlines.', never:'Do not drop in areas with active real estate agents visible.',
+    notes:'22 QR scans – strong engagement. Needs follow-through to deals.',
+    createdAt:'2026-04-05T14:00:00Z', updatedAt:'2026-04-05T14:00:00Z'
+  },
+  {
+    id:'seed-4', name:'Bandit Signs – South Louisville – March 2026',
+    channel:'Guerrilla / Street Marketing', tactic:'Bandit Signs',
+    audience:'General Sellers', zip:'40219', city:'Louisville', state:'KY',
+    start:'2026-03-10', end:'2026-03-20', status:'Completed',
+    budget:300, actualSpend:0, printCost:180, placementCost:20, laborCost:50, otherCosts:0,
+    totalSpend:250, leads:8, appointments:3, offers:2, contracts:1, deals:1,
+    revenue:6200, profit:2400,
+    qty:40, qrScans:0, calls:8, texts:4, visibility:9, areaQuality:7, compliance:'Medium',
+    removed:'Yes', weather:'Windy – lost 5 signs', cta:'SELL YOUR HOUSE FAST – ANY CONDITION – (502) 555-0101',
+    verdict:'Winner', runAgain:'Yes', execRating:9, leadQuality:8, repeatPotential:10,
+    whyWorked:'High visibility intersections. Simple message. Direct phone number.',
+    whyFailed:'', learned:'Busy roads + simple message = high call volume.',
+    changes:'Use heavier gauge signs next time.', never:'Never place near school zones.',
+    notes:'Best CPL of any guerrilla tactic so far. Scale this.',
+    createdAt:'2026-03-10T08:00:00Z', updatedAt:'2026-03-10T08:00:00Z'
+  },
+  {
+    id:'seed-5', name:'Referral Partner Drop-Ins – Louisville Investors – April 2026',
+    channel:'Guerrilla / Street Marketing', tactic:'Referral Partner Drop-Ins',
+    audience:'Real Estate Investors / Agents', zip:'40202', city:'Louisville', state:'KY',
+    start:'2026-04-10', end:'2026-04-10', status:'Completed',
+    budget:100, actualSpend:0, printCost:40, placementCost:0, laborCost:0, otherCosts:15,
+    totalSpend:55, leads:2, appointments:2, offers:0, contracts:0, deals:0,
+    revenue:0, profit:0,
+    qty:25, qrScans:0, calls:2, texts:1, visibility:5, areaQuality:8, compliance:'Low',
+    removed:'No', weather:'', cta:'Lets Build a Referral Partnership',
+    verdict:'Incomplete Test', runAgain:'Yes', execRating:6, leadQuality:7, repeatPotential:8,
+    whyWorked:'Personal touch. People remember in-person drops.', whyFailed:'Too small a sample.',
+    learned:'Needs consistent monthly effort, not one-time drop.', changes:'Set up monthly schedule.',
+    never:'', notes:'Very low cost. Should be part of regular routine.',
+    createdAt:'2026-04-10T11:00:00Z', updatedAt:'2026-04-10T11:00:00Z'
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let campaigns = [];
+let editingId = null;
+let chartInstances = {};
+let sortField = 'createdAt';
+let sortDir = 'desc';
+let currentDetailId = null;
+
+// ============================================================
+// DATA LAYER
+// ============================================================
+function loadData() {
+  const stored = localStorage.getItem('roi-campaigns');
+  if (stored) {
+    try {
+      campaigns = JSON.parse(stored);
+      // Migration: ensure all records have updatedAt/createdAt
+      campaigns.forEach(c => {
+        if (!c.createdAt) c.createdAt = new Date().toISOString();
+        if (!c.updatedAt) c.updatedAt = c.createdAt;
+      });
+    } catch(e) { campaigns = []; }
+  }
+  if (campaigns.length === 0) {
+    campaigns = JSON.parse(JSON.stringify(SEED_DATA));
+    saveData();
+  }
+}
+
+function saveData() {
+  localStorage.setItem('roi-campaigns', JSON.stringify(campaigns));
+}
+
+// ============================================================
+// CALCULATIONS
+// ============================================================
+function calcMetrics(c) {
+  const spend   = parseFloat(c.totalSpend)  || 0;
+  const revenue = parseFloat(c.revenue)     || 0;
+  const profit  = (c.profit !== undefined && c.profit !== '') ? parseFloat(c.profit) : revenue - spend;
+  const leads   = parseInt(c.leads)         || 0;
+  const appts   = parseInt(c.appointments)  || 0;
+  const offers  = parseInt(c.offers)        || 0;
+  const contracts = parseInt(c.contracts)   || 0;
+  const deals   = parseInt(c.deals)         || 0;
+  const roi     = spend > 0 ? ((revenue - spend) / spend) * 100 : null;
+  return {
+    spend, revenue, profit, leads, appts, offers, contracts, deals, roi,
+    cpl:       leads    > 0 ? spend / leads    : null,
+    cpa:       appts    > 0 ? spend / appts    : null,
+    cpoffer:   offers   > 0 ? spend / offers   : null,
+    cpcontract:contracts> 0 ? spend / contracts: null,
+    cpdeal:    deals    > 0 ? spend / deals    : null,
+  };
+}
+
+function calcConversions(m) {
+  const pct = (a, b) => (b > 0 ? (a / b * 100) : null);
+  return {
+    leadToAppt:     pct(m.appts,     m.leads),
+    apptToOffer:    pct(m.offers,    m.appts),
+    offerToContract:pct(m.contracts, m.offers),
+    contractToClose:pct(m.deals,     m.contracts),
+    leadToClose:    pct(m.deals,     m.leads),
+  };
+}
+
+function getInsight(c) {
+  const m = calcMetrics(c);
+  if (!m.spend && !m.leads && !m.revenue) return { label:'Incomplete Test', cls:'verdict-incomplete' };
+  if (m.roi !== null && m.roi > 0 && m.deals > 0) return { label:'Winning', cls:'verdict-winning' };
+  if (m.leads > 0 && m.deals === 0 && m.spend > 0) return { label:'Needs Improvement', cls:'verdict-needs' };
+  if (m.roi !== null && m.roi < -10) return { label:'Losing', cls:'verdict-losing' };
+  if (m.spend > 200 && m.leads === 0) return { label:'Losing', cls:'verdict-losing' };
+  return { label:'Incomplete Test', cls:'verdict-incomplete' };
+}
+
+// ============================================================
+// FORMATTERS
+// ============================================================
+function fmt$(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+}
+function fmtPct(n, decimals=1) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return (n >= 0 ? '+' : '') + n.toFixed(decimals) + '%';
+}
+function fmtConv(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return n.toFixed(1) + '%';
+}
+function fmtNum(n) {
+  if (n === null || n === undefined) return '—';
+  return Number(n).toLocaleString();
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  } catch(e) { return iso; }
+}
+function fmtDateTime(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' });
+  } catch(e) { return iso; }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + id);
+  if (page) page.classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-page="${id}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  const renders = { dashboard: renderDashboard, library: renderLibrary, campaigns: renderCampaignsTable, reports: renderReports, settings: renderSettings };
+  if (renders[id]) renders[id]();
+  document.getElementById('main').scrollTop = 0;
+}
+
+function switchTab(tabId, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if (el) el.classList.add('active');
+  renderReports();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const all = campaigns;
+  let tSpend=0, tLeads=0, tAppts=0, tOffers=0, tContracts=0, tDeals=0, tRevenue=0, tProfit=0;
+  all.forEach(c => {
+    const m = calcMetrics(c);
+    tSpend+=m.spend; tLeads+=m.leads; tAppts+=m.appts; tOffers+=m.offers;
+    tContracts+=m.contracts; tDeals+=m.deals; tRevenue+=m.revenue; tProfit+=m.profit;
+  });
+  const cpl = tLeads > 0 ? tSpend/tLeads : null;
+  const cpd = tDeals > 0 ? tSpend/tDeals : null;
+  const roi = tSpend > 0 ? ((tRevenue-tSpend)/tSpend)*100 : null;
+
+  document.getElementById('kpi-cards').innerHTML = [
+    {t:'Total Spend',       v:fmt$(tSpend),    s:'Across all campaigns'},
+    {t:'Total Leads',       v:fmtNum(tLeads),  s:'Generated'},
+    {t:'Appointments',      v:fmtNum(tAppts),  s:'Set'},
+    {t:'Offers Made',       v:fmtNum(tOffers), s:'Submitted'},
+  ].map(k=>`<div class="card"><div class="card-title">${k.t}</div><div class="card-value">${k.v}</div><div class="card-sub">${k.s}</div></div>`).join('');
+
+  const roiCls = roi===null?'':roi>=0?'stat-positive':'stat-negative';
+  const profCls = tProfit>=0?'stat-positive':'stat-negative';
+  document.getElementById('kpi-cards2').innerHTML = [
+    {t:'Total Revenue',  v:fmt$(tRevenue), s:'Generated'},
+    {t:'Total Profit',   v:`<span class="${profCls}">${fmt$(tProfit)}</span>`, s:'Net gain'},
+    {t:'Cost Per Lead',  v:fmt$(cpl), s:'Average'},
+    {t:'Overall ROI',    v:`<span class="${roiCls}">${fmtPct(roi)}</span>`, s:'Portfolio ROI'},
+  ].map(k=>`<div class="card"><div class="card-title">${k.t}</div><div class="card-value">${k.v}</div><div class="card-sub">${k.s}</div></div>`).join('');
+
+  // Channel aggregates
+  const byChannel = buildChannelAgg(all);
+  const channelROIs = Object.entries(byChannel)
+    .filter(([,v])=>v.spend>0)
+    .map(([ch,v])=>({ch, roi:((v.revenue-v.spend)/v.spend)*100, profit:v.profit}))
+    .sort((a,b)=>b.roi-a.roi);
+
+  const byTactic = buildTacticAgg(all);
+  const tacticROIs = Object.entries(byTactic)
+    .filter(([,v])=>v.spend>0)
+    .map(([t,v])=>({t, roi:((v.revenue-v.spend)/v.spend)*100}))
+    .sort((a,b)=>b.roi-a.roi);
+
+  const best = channelROIs[0];
+  const worst = channelROIs[channelROIs.length-1];
+  const bestTactic = tacticROIs[0];
+
+  document.getElementById('best-worst-cards').innerHTML = `
+    <div class="card">
+      <div class="card-title">🏆 Best Channel</div>
+      <div class="card-value" style="font-size:17px;margin-top:4px">${best?best.ch:'—'}</div>
+      <div class="card-sub stat-positive">${best?fmtPct(best.roi)+' ROI':'No data yet'}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚠️ Worst Channel</div>
+      <div class="card-value" style="font-size:17px;margin-top:4px">${worst&&worst!==best?worst.ch:'—'}</div>
+      <div class="card-sub stat-negative">${worst&&worst!==best?fmtPct(worst.roi)+' ROI':'No data yet'}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Best Guerrilla Tactic</div>
+      <div class="card-value" style="font-size:17px;margin-top:4px">${bestTactic?bestTactic.t:'—'}</div>
+      <div class="card-sub stat-positive">${bestTactic?fmtPct(bestTactic.roi)+' ROI':'No guerrilla data'}</div>
+    </div>`;
+
+  renderWinnersLosers();
+
+  // Charts
+  const channels = Object.keys(byChannel);
+  destroyChart('chart-spend'); destroyChart('chart-roi');
+  destroyChart('chart-leads'); destroyChart('chart-profit'); destroyChart('chart-guerrilla');
+
+  makeBarChart('chart-spend',  channels, channels.map(ch=>byChannel[ch].spend),   CHART_PALETTE, '$');
+  makeBarChart('chart-roi',    channels, channels.map(ch=>byChannel[ch].spend>0?((byChannel[ch].revenue-byChannel[ch].spend)/byChannel[ch].spend)*100:0), CHART_PALETTE, '%');
+  makeBarChart('chart-leads',  channels, channels.map(ch=>byChannel[ch].leads),   CHART_PALETTE, '');
+  makeBarChart('chart-profit', channels, channels.map(ch=>byChannel[ch].profit),  CHART_PALETTE, '$');
+
+  const gTactics = Object.keys(byTactic);
+  makeBarChart('chart-guerrilla', gTactics, gTactics.map(t=>byTactic[t].spend>0?((byTactic[t].revenue-byTactic[t].spend)/byTactic[t].spend)*100:0), CHART_PALETTE, '%');
+}
+
+function renderWinnersLosers() {
+  const withROI = campaigns.map(c => {
+    const m = calcMetrics(c);
+    const ins = getInsight(c);
+    return { c, m, ins };
+  });
+
+  const winners = [...withROI]
+    .filter(x => x.m.roi !== null)
+    .sort((a,b) => b.m.roi - a.m.roi)
+    .slice(0, 5);
+
+  const losers = [...withROI]
+    .filter(x => x.m.roi !== null || x.m.spend > 0)
+    .sort((a,b) => (a.m.roi??-999) - (b.m.roi??-999))
+    .slice(0, 5);
+
+  const miniTable = (rows, emptyMsg) => {
+    if (!rows.length) return `<div class="empty" style="padding:24px"><div class="empty-sub">${emptyMsg}</div></div>`;
+    return `<table><thead><tr><th>Campaign</th><th>Spend</th><th>Revenue</th><th>ROI %</th><th>Insight</th></tr></thead><tbody>${
+      rows.map(({c,m,ins}) => `<tr onclick="openDetail('${c.id}')">
+        <td style="max-width:160px">
+          <div style="font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px">${c.name}</div>
+          <div class="td-small">${c.channel}</div>
+        </td>
+        <td class="td-num" style="font-size:12px">${fmt$(m.spend)}</td>
+        <td class="td-num" style="font-size:12px">${fmt$(m.revenue)}</td>
+        <td class="td-num ${m.roi>=0?'stat-positive':'stat-negative'}" style="font-size:12px">${fmtPct(m.roi)}</td>
+        <td><span class="badge ${ins.cls}" style="font-size:10px">${ins.label}</span></td>
+      </tr>`).join('')
+    }</tbody></table>`;
+  };
+
+  document.getElementById('winners-table-wrap').innerHTML = miniTable(winners, 'No campaign data yet.');
+  document.getElementById('losers-table-wrap').innerHTML = miniTable(losers, 'No campaign data yet.');
+}
+
+function buildChannelAgg(list) {
+  const agg = {};
+  list.forEach(c => {
+    if (!agg[c.channel]) agg[c.channel] = {count:0,spend:0,revenue:0,profit:0,leads:0,deals:0,appts:0,contracts:0};
+    const m = calcMetrics(c);
+    agg[c.channel].count++; agg[c.channel].spend+=m.spend; agg[c.channel].revenue+=m.revenue;
+    agg[c.channel].profit+=m.profit; agg[c.channel].leads+=m.leads; agg[c.channel].deals+=m.deals;
+    agg[c.channel].appts+=m.appts; agg[c.channel].contracts+=m.contracts;
+  });
+  return agg;
+}
+
+function buildTacticAgg(list) {
+  const agg = {};
+  list.filter(c=>c.channel==='Guerrilla / Street Marketing'&&c.tactic).forEach(c => {
+    if(!agg[c.tactic]) agg[c.tactic]={count:0,spend:0,revenue:0,leads:0,deals:0,runAgain:[]};
+    const m=calcMetrics(c);
+    agg[c.tactic].count++; agg[c.tactic].spend+=m.spend; agg[c.tactic].revenue+=m.revenue;
+    agg[c.tactic].leads+=m.leads; agg[c.tactic].deals+=m.deals;
+    if(c.runAgain) agg[c.tactic].runAgain.push(c.runAgain);
+  });
+  return agg;
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function makeBarChart(id, labels, data, palette, suffix) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels.map(l => l.length > 16 ? l.substring(0,16)+'…' : l),
+      datasets: [{
+        data,
+        backgroundColor: labels.map((_,i) => palette[i%palette.length]+'bb'),
+        borderColor:      labels.map((_,i) => palette[i%palette.length]),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: ctx => suffix==='$' ? '$'+Number(ctx.raw).toLocaleString() : suffix==='%' ? Number(ctx.raw).toFixed(1)+'%' : ctx.raw
+      }}},
+      scales: {
+        x: { ticks: { color:'#8b90a8', font:{size:11} }, grid:{color:'#2e3347'} },
+        y: { ticks: { color:'#8b90a8', font:{size:11},
+          callback: v => suffix==='$' ? '$'+Number(v).toLocaleString() : suffix==='%' ? v.toFixed(0)+'%' : v
+        }, grid:{color:'#2e3347'} }
+      }
+    }
+  });
+}
+
+// ============================================================
+// LIBRARY
+// ============================================================
+function renderLibrary() {
+  const byChannel = buildChannelAgg(campaigns);
+  document.getElementById('channel-grid').innerHTML = CHANNELS.map(ch => {
+    const d = byChannel[ch] || {count:0,spend:0,revenue:0,leads:0};
+    const roi = d.spend > 0 ? ((d.revenue-d.spend)/d.spend)*100 : null;
+    const roiCls = roi===null?'stat-neutral':roi>0?'stat-positive':'stat-negative';
+    return `<div class="channel-card" onclick="filterByChannel('${ch}')">
+      <div class="channel-icon">${CHANNEL_ICONS[ch]||'📦'}</div>
+      <div class="channel-name">${ch}</div>
+      <div class="channel-count">${d.count} campaign${d.count!==1?'s':''} · ${d.leads||0} leads</div>
+      <div class="channel-roi ${roiCls}">${roi!==null?fmtPct(roi)+' ROI':d.count>0?'No revenue data':'No runs yet'}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterByChannel(ch) {
+  showPage('campaigns');
+  document.getElementById('filter-channel').value = ch;
+  updateTacticFilter();
+  renderCampaignsTable();
+}
+
+// ============================================================
+// CAMPAIGNS TABLE + SORTING + FILTERING
+// ============================================================
+function setSort(field) {
+  if (sortField === field) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField = field;
+    sortDir = field === 'name' || field === 'start' ? 'asc' : 'desc';
+  }
+  updateSortHeaders();
+  renderCampaignsTable();
+}
+
+function updateSortHeaders() {
+  document.querySelectorAll('th.sortable').forEach(th => {
+    th.classList.remove('sort-asc','sort-desc');
+    if (th.dataset.sort === sortField) th.classList.add(sortDir==='asc'?'sort-asc':'sort-desc');
+  });
+}
+
+function getSortValue(c, field) {
+  const m = calcMetrics(c);
+  const map = { name: c.name||'', start: c.start||'', spend: m.spend, leads: m.leads, deals: m.deals, revenue: m.revenue, roi: m.roi??-9999, createdAt: c.createdAt||'' };
+  return map[field] ?? '';
+}
+
+function populateChannelFilter() {
+  const sel = document.getElementById('filter-channel');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Channels</option>' + CHANNELS.map(ch=>`<option${ch===cur?' selected':''}>${ch}</option>`).join('');
+}
+
+function updateTacticFilter() {
+  const ch = document.getElementById('filter-channel').value;
+  const sel = document.getElementById('filter-tactic');
+  const cur = sel.value;
+  if (ch === 'Guerrilla / Street Marketing') {
+    const used = [...new Set(campaigns.filter(c=>c.channel===ch&&c.tactic).map(c=>c.tactic))].sort();
+    sel.innerHTML = '<option value="">All Tactics</option>' + used.map(t=>`<option${t===cur?' selected':''}>${t}</option>`).join('');
+    sel.style.display = '';
+  } else {
+    sel.value = '';
+    sel.style.display = 'none';
+  }
+}
+
+function clearFilters() {
+  document.getElementById('search-campaigns').value = '';
+  document.getElementById('filter-channel').value = '';
+  document.getElementById('filter-tactic').value = '';
+  document.getElementById('filter-status').value = '';
+  document.getElementById('filter-verdict').value = '';
+  document.getElementById('filter-zip').value = '';
+  updateTacticFilter();
+  renderCampaignsTable();
+}
+
+function renderCampaignsTable() {
+  populateChannelFilter();
+  updateTacticFilter();
+
+  const search        = (document.getElementById('search-campaigns').value||'').toLowerCase();
+  const filterChannel = document.getElementById('filter-channel').value;
+  const filterTactic  = document.getElementById('filter-tactic').value;
+  const filterStatus  = document.getElementById('filter-status').value;
+  const filterVerdict = document.getElementById('filter-verdict').value;
+  const filterZip     = document.getElementById('filter-zip').value;
+
+  let filtered = campaigns.filter(c => {
+    if (search && !c.name.toLowerCase().includes(search) && !c.channel.toLowerCase().includes(search) && !(c.zip||'').includes(search)) return false;
+    if (filterChannel && c.channel !== filterChannel) return false;
+    if (filterTactic  && c.tactic  !== filterTactic)  return false;
+    if (filterStatus  && c.status  !== filterStatus)  return false;
+    if (filterVerdict && c.verdict !== filterVerdict) return false;
+    if (filterZip     && !(c.zip||'').includes(filterZip)) return false;
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    const av = getSortValue(a, sortField);
+    const bv = getSortValue(b, sortField);
+    let cmp = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+
+  const tbody = document.getElementById('campaigns-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No campaigns found</div><div class="empty-sub">Try adjusting your filters</div></div></td></tr>`;
+    return;
+  }
+
+  const statusBadge = {Planned:'badge-gray', Active:'badge-blue', Paused:'badge-yellow', Completed:'badge-green'};
+  tbody.innerHTML = filtered.map(c => {
+    const m   = calcMetrics(c);
+    const ins = getInsight(c);
+    const roiCls = m.roi===null?'':m.roi>=0?'stat-positive':'stat-negative';
+    return `<tr onclick="openDetail('${c.id}')">
+      <td>
+        <div style="font-weight:600;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
+        ${c.tactic?`<div class="td-small">⚡ ${c.tactic}</div>`:''}
+        <div class="td-small">${c.zip?c.zip+' · ':''}<span style="color:var(--text3)">${fmtDate(c.updatedAt)}</span></div>
+      </td>
+      <td class="td-muted">${CHANNEL_ICONS[c.channel]||''} ${c.channel}</td>
+      <td><span class="badge ${statusBadge[c.status]||'badge-gray'}">${c.status}</span></td>
+      <td class="td-muted">${c.start||'—'}</td>
+      <td class="td-num">${fmt$(m.spend)}</td>
+      <td class="td-num">${fmtNum(m.leads)}</td>
+      <td class="td-num">${fmtNum(m.deals)}</td>
+      <td class="td-num">${fmt$(m.revenue)}</td>
+      <td class="td-num ${roiCls}">${fmtPct(m.roi)}</td>
+      <td><span class="badge ${ins.cls}">${ins.label}</span></td>
+      <td onclick="event.stopPropagation()">
+        <div class="flex-gap" style="gap:4px">
+          <button class="btn btn-icon btn-sm" onclick="editCampaign('${c.id}')" title="Edit">✏️</button>
+          <button class="btn btn-icon btn-sm" onclick="duplicateCampaign('${c.id}')" title="Duplicate">📋</button>
+          <button class="btn btn-icon btn-sm" style="color:var(--red)" onclick="deleteCampaign('${c.id}')" title="Delete">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// FORM
+// ============================================================
+function populateFormSelects() {
+  document.getElementById('f-channel').innerHTML =
+    '<option value="">Select channel...</option>' + CHANNELS.map(ch=>`<option>${ch}</option>`).join('');
+  document.getElementById('f-tactic').innerHTML =
+    '<option value="">Select tactic...</option>' + GUERRILLA_TACTICS.map(t=>`<option>${t}</option>`).join('');
+}
+
+function toggleGuerrillaFields() {
+  const isG = document.getElementById('f-channel').value === 'Guerrilla / Street Marketing';
+  document.getElementById('tactic-group').style.display    = isG ? '' : 'none';
+  document.getElementById('guerrilla-section').style.display = isG ? '' : 'none';
+}
+
+function calcTotals() {
+  const sum = ['f-actual-spend','f-print-cost','f-placement-cost','f-labor-cost','f-other-costs']
+    .reduce((s,id) => s + (parseFloat(document.getElementById(id).value)||0), 0);
+  document.getElementById('f-total-spend').value = sum.toFixed(2);
+}
+
+function resetForm() {
+  document.getElementById('campaign-form').reset();
+  document.getElementById('f-id').value = '';
+  document.getElementById('form-title').textContent = 'Add New Campaign';
+  document.getElementById('form-last-updated').textContent = '';
+  document.getElementById('tactic-group').style.display = 'none';
+  document.getElementById('guerrilla-section').style.display = 'none';
+  editingId = null;
+}
+
+function fset(id, val) { const el = document.getElementById(id); if(el) el.value = val||''; }
+
+function editCampaign(id) {
+  const c = campaigns.find(x => x.id === id);
+  if (!c) return;
+  showPage('add');
+  editingId = id;
+  document.getElementById('form-title').textContent = 'Edit Campaign';
+  if (c.updatedAt) {
+    document.getElementById('form-last-updated').textContent = 'Last updated: ' + fmtDateTime(c.updatedAt);
+  }
+  fset('f-id', c.id);       fset('f-name', c.name);     fset('f-channel', c.channel);
+  toggleGuerrillaFields();
+  fset('f-tactic', c.tactic);   fset('f-audience', c.audience); fset('f-zip', c.zip);
+  fset('f-city', c.city);       fset('f-state', c.state);   fset('f-start', c.start);
+  fset('f-end', c.end);         fset('f-status', c.status);
+  fset('f-budget', c.budget);   fset('f-actual-spend', c.actualSpend);
+  fset('f-print-cost', c.printCost); fset('f-placement-cost', c.placementCost);
+  fset('f-labor-cost', c.laborCost); fset('f-other-costs', c.otherCosts);
+  fset('f-total-spend', c.totalSpend);
+  fset('f-leads', c.leads);     fset('f-appointments', c.appointments);
+  fset('f-offers', c.offers);   fset('f-contracts', c.contracts);
+  fset('f-deals', c.deals);     fset('f-revenue', c.revenue);  fset('f-profit', c.profit);
+  fset('f-qty', c.qty);         fset('f-qr-scans', c.qrScans); fset('f-calls', c.calls);
+  fset('f-texts', c.texts);     fset('f-visibility', c.visibility); fset('f-area-quality', c.areaQuality);
+  fset('f-compliance', c.compliance); fset('f-removed', c.removed);
+  fset('f-weather', c.weather); fset('f-cta', c.cta);
+  fset('f-verdict', c.verdict); fset('f-run-again', c.runAgain);
+  fset('f-exec-rating', c.execRating); fset('f-lead-quality', c.leadQuality);
+  fset('f-repeat-potential', c.repeatPotential);
+  fset('f-why-worked', c.whyWorked); fset('f-why-failed', c.whyFailed);
+  fset('f-learned', c.learned);     fset('f-changes', c.changes);
+  fset('f-never', c.never);         fset('f-notes', c.notes);
+}
+
+function saveCampaign(e) {
+  e.preventDefault();
+  const gv = id => (document.getElementById(id).value||'').trim();
+  const gn = id => parseFloat(document.getElementById(id).value)||0;
+
+  const spend = gn('f-total-spend') || (gn('f-actual-spend')+gn('f-print-cost')+gn('f-placement-cost')+gn('f-labor-cost')+gn('f-other-costs'));
+
+  const now = new Date().toISOString();
+  const existing = editingId ? campaigns.find(x=>x.id===editingId) : null;
+
+  const c = {
+    id: gv('f-id') || ('c-'+Date.now()),
+    name: gv('f-name'), channel: gv('f-channel'), tactic: gv('f-tactic'),
+    audience: gv('f-audience'), zip: gv('f-zip'), city: gv('f-city'), state: gv('f-state'),
+    start: gv('f-start'), end: gv('f-end'), status: gv('f-status'),
+    budget: gn('f-budget'), actualSpend: gn('f-actual-spend'),
+    printCost: gn('f-print-cost'), placementCost: gn('f-placement-cost'),
+    laborCost: gn('f-labor-cost'), otherCosts: gn('f-other-costs'), totalSpend: spend,
+    leads: gn('f-leads'), appointments: gn('f-appointments'), offers: gn('f-offers'),
+    contracts: gn('f-contracts'), deals: gn('f-deals'),
+    revenue: gn('f-revenue'), profit: gn('f-profit'),
+    qty: gn('f-qty'), qrScans: gn('f-qr-scans'), calls: gn('f-calls'), texts: gn('f-texts'),
+    visibility: gn('f-visibility'), areaQuality: gn('f-area-quality'),
+    compliance: gv('f-compliance'), removed: gv('f-removed'), weather: gv('f-weather'), cta: gv('f-cta'),
+    verdict: gv('f-verdict'), runAgain: gv('f-run-again'),
+    execRating: gn('f-exec-rating'), leadQuality: gn('f-lead-quality'), repeatPotential: gn('f-repeat-potential'),
+    whyWorked: gv('f-why-worked'), whyFailed: gv('f-why-failed'), learned: gv('f-learned'),
+    changes: gv('f-changes'), never: gv('f-never'), notes: gv('f-notes'),
+    createdAt: existing ? existing.createdAt : now,
+    updatedAt: now
+  };
+
+  if (editingId) {
+    const idx = campaigns.findIndex(x=>x.id===editingId);
+    if (idx >= 0) campaigns[idx] = c;
+  } else {
+    campaigns.unshift(c);
+  }
+
+  saveData();
+  showToast(editingId ? 'Campaign updated!' : 'Campaign saved!');
+  editingId = null;
+  showPage('campaigns');
+}
+
+function deleteCampaign(id) {
+  if (!confirm('Delete this campaign? This cannot be undone.')) return;
+  campaigns = campaigns.filter(c => c.id !== id);
+  saveData();
+  renderCampaignsTable();
+  showToast('Campaign deleted.');
+}
+
+function duplicateCampaign(id) {
+  const c = campaigns.find(x => x.id === id);
+  if (!c) return;
+  const copy = JSON.parse(JSON.stringify(c));
+  copy.id = 'c-' + Date.now();
+  copy.name = copy.name + ' (Copy)';
+  copy.status = 'Planned';
+  copy.createdAt = new Date().toISOString();
+  copy.updatedAt = copy.createdAt;
+  campaigns.unshift(copy);
+  saveData();
+  renderCampaignsTable();
+  showToast('Campaign duplicated! Edit the copy to update details.');
+}
+
+// ============================================================
+// DETAIL MODAL
+// ============================================================
+function openDetail(id) {
+  const c = campaigns.find(x => x.id === id);
+  if (!c) return;
+  currentDetailId = id;
+  const m   = calcMetrics(c);
+  const cv  = calcConversions(m);
+  const ins = getInsight(c);
+
+  document.getElementById('modal-title').textContent = c.name;
+  document.getElementById('modal-edit-btn').onclick  = () => { closeModal(); editCampaign(id); };
+  document.getElementById('modal-dupe-btn').onclick  = () => { closeModal(); duplicateCampaign(id); };
+  document.getElementById('modal-pdf-btn').onclick   = () => exportPDF('campaign', id);
+
+  const di = (label, val, cls='') =>
+    `<div class="detail-item"><div class="detail-label">${label}</div><div class="detail-value ${cls}">${val||'—'}</div></div>`;
+  const noteBlock = (label, val) =>
+    val ? `<div class="mb16"><div class="note-label">${label}</div><div class="note-block">${val}</div></div>` : '';
+  const statusBadge = {Planned:'badge-gray',Active:'badge-blue',Paused:'badge-yellow',Completed:'badge-green'};
+
+  const funnelItem = (pct, label) =>
+    `<div class="funnel-item"><div class="funnel-pct">${fmtConv(pct)}</div><div class="funnel-label">${label}</div></div>`;
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="flex-gap mb16">
+      <span class="badge ${statusBadge[c.status]||'badge-gray'}">${c.status}</span>
+      <span class="badge ${ins.cls}">${ins.label}</span>
+      <span class="badge badge-blue">${CHANNEL_ICONS[c.channel]||''} ${c.channel}</span>
+      ${c.tactic?`<span class="badge badge-purple">⚡ ${c.tactic}</span>`:''}
+      ${c.verdict?`<span class="badge badge-gray">Verdict: ${c.verdict}</span>`:''}
+    </div>
+
+    <div class="detail-grid mb16">
+      ${di('Location', (c.zip?c.zip+' · ':'')+c.city+(c.state?', '+c.state:''))}
+      ${di('Audience', c.audience)}
+      ${di('Start Date', fmtDate(c.start))}
+      ${di('End Date', fmtDate(c.end))}
+    </div>
+
+    <div class="detail-section-title">Financial Metrics</div>
+    <div class="detail-grid-4 mb16">
+      ${di('Total Spend', fmt$(m.spend))}
+      ${di('Revenue', fmt$(m.revenue))}
+      ${di('Profit', fmt$(m.profit), m.profit>=0?'stat-positive':'stat-negative')}
+      ${di('ROI %', fmtPct(m.roi), m.roi===null?'':m.roi>=0?'stat-positive':'stat-negative')}
+    </div>
+
+    <div class="detail-section-title">Pipeline Metrics</div>
+    <div class="detail-grid-4 mb16">
+      ${di('Leads', fmtNum(m.leads))}
+      ${di('Appointments', fmtNum(m.appts))}
+      ${di('Offers', fmtNum(m.offers))}
+      ${di('Contracts', fmtNum(m.contracts))}
+      ${di('Closed Deals', fmtNum(m.deals))}
+      ${di('Cost / Lead', fmt$(m.cpl))}
+      ${di('Cost / Appt', fmt$(m.cpa))}
+      ${di('Cost / Deal', fmt$(m.cpdeal))}
+    </div>
+
+    <div class="detail-section-title">Conversion Funnel</div>
+    <div class="funnel-grid mb16">
+      ${funnelItem(cv.leadToAppt,     'Lead → Appt')}
+      ${funnelItem(cv.apptToOffer,    'Appt → Offer')}
+      ${funnelItem(cv.offerToContract,'Offer → Contract')}
+      ${funnelItem(cv.contractToClose,'Contract → Close')}
+      ${funnelItem(cv.leadToClose,    'Lead → Close')}
+    </div>
+
+    ${c.channel==='Guerrilla / Street Marketing'?`
+    <div class="detail-section-title">Guerrilla Details</div>
+    <div class="detail-grid-4 mb16">
+      ${di('Qty Distributed', fmtNum(c.qty))}
+      ${di('QR Scans', fmtNum(c.qrScans))}
+      ${di('Calls Received', fmtNum(c.calls))}
+      ${di('Texts Received', fmtNum(c.texts))}
+      ${di('Visibility (1-10)', c.visibility||'—')}
+      ${di('Area Quality', c.areaQuality||'—')}
+      ${di('Compliance Risk', c.compliance||'—')}
+      ${di('Removed Quickly?', c.removed||'—')}
+    </div>
+    ${c.cta?`<div class="mb16"><div class="note-label">Call to Action</div><div class="note-block" style="border-left:3px solid var(--accent)">${c.cta}</div></div>`:''}
+    `:''}
+
+    <div class="detail-section-title">Evaluation</div>
+    <div class="detail-grid-4 mb16">
+      ${di('Would Run Again?', c.runAgain)}
+      ${di('Exec Rating', c.execRating?c.execRating+'/10':'—')}
+      ${di('Lead Quality', c.leadQuality?c.leadQuality+'/10':'—')}
+      ${di('Repeat Potential', c.repeatPotential?c.repeatPotential+'/10':'—')}
+    </div>
+
+    ${noteBlock('Why It Worked', c.whyWorked)}
+    ${noteBlock('Why It Failed', c.whyFailed)}
+    ${noteBlock('What I Learned', c.learned)}
+    ${noteBlock('What I Would Change', c.changes)}
+    ${noteBlock('Never Do Again', c.never)}
+    ${noteBlock('Notes', c.notes)}
+
+    <div class="divider"></div>
+    <div style="display:flex;gap:20px;font-size:11px;color:var(--text3)">
+      <span>Created: ${fmtDateTime(c.createdAt)}</span>
+      <span>Last Updated: ${fmtDateTime(c.updatedAt)}</span>
+    </div>
+  `;
+
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+  currentDetailId = null;
+}
+
+document.getElementById('detail-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ============================================================
+// REPORTS
+// ============================================================
+function renderReports() {
+  const byChannel  = buildChannelAgg(campaigns);
+  const byTactic   = buildTacticAgg(campaigns);
+
+  // Channel table
+  const chEntries = Object.entries(byChannel).sort((a,b) => {
+    const ra = a[1].spend>0?((a[1].revenue-a[1].spend)/a[1].spend)*100:-999;
+    const rb = b[1].spend>0?((b[1].revenue-b[1].spend)/b[1].spend)*100:-999;
+    return rb-ra;
+  });
+
+  document.getElementById('rpt-channels-tbody').innerHTML = chEntries.map(([ch,d]) => {
+    const roi = d.spend>0?((d.revenue-d.spend)/d.spend)*100:null;
+    const cpl = d.leads>0?d.spend/d.leads:null;
+    const cpd = d.deals>0?d.spend/d.deals:null;
+    const ltc = d.leads>0?d.deals/d.leads*100:null;
+    return `<tr>
+      <td>${CHANNEL_ICONS[ch]||''} ${ch}</td>
+      <td class="td-num">${d.count}</td>
+      <td class="td-num">${fmt$(d.spend)}</td>
+      <td class="td-num">${fmt$(d.revenue)}</td>
+      <td class="td-num ${d.profit>=0?'stat-positive':'stat-negative'}">${fmt$(d.profit)}</td>
+      <td class="td-num ${roi===null?'':roi>=0?'stat-positive':'stat-negative'}">${fmtPct(roi)}</td>
+      <td class="td-num">${fmtNum(d.leads)}</td>
+      <td class="td-num">${fmt$(cpl)}</td>
+      <td class="td-num">${fmt$(cpd)}</td>
+      <td class="td-num">${fmtConv(ltc)}</td>
+    </tr>`;
+  }).join('');
+
+  // Report charts
+  const top6 = chEntries.slice(0,6);
+  const bot6 = [...chEntries].sort((a,b)=>{
+    const ra=a[1].spend>0?((a[1].revenue-a[1].spend)/a[1].spend)*100:-999;
+    const rb=b[1].spend>0?((b[1].revenue-b[1].spend)/b[1].spend)*100:-999;
+    return ra-rb;
+  }).slice(0,6);
+
+  destroyChart('rpt-best-roi'); destroyChart('rpt-best-profit'); destroyChart('rpt-worst');
+  makeBarChart('rpt-best-roi',    top6.map(([ch])=>ch), top6.map(([,d])=>d.spend>0?((d.revenue-d.spend)/d.spend)*100:0), CHART_PALETTE, '%');
+  makeBarChart('rpt-best-profit', top6.map(([ch])=>ch), top6.map(([,d])=>d.profit), CHART_PALETTE, '$');
+  makeBarChart('rpt-worst',       bot6.map(([ch])=>ch), bot6.map(([,d])=>d.spend),  ['#ef4444bb'], '$');
+
+  // Guerrilla table
+  const tactEntries = Object.entries(byTactic).sort((a,b)=>{
+    const ra=a[1].spend>0?((a[1].revenue-a[1].spend)/a[1].spend)*100:-999;
+    const rb=b[1].spend>0?((b[1].revenue-b[1].spend)/b[1].spend)*100:-999;
+    return rb-ra;
+  });
+
+  document.getElementById('rpt-guerrilla-tbody').innerHTML = tactEntries.length ?
+    tactEntries.map(([t,d])=>{
+      const roi=d.spend>0?((d.revenue-d.spend)/d.spend)*100:null;
+      const cpl=d.leads>0?d.spend/d.leads:null;
+      const ltc=d.leads>0?d.deals/d.leads*100:null;
+      const runAgain=d.runAgain.length?(d.runAgain.filter(x=>x==='Yes').length>d.runAgain.length/2?'✅ Yes':'❌ No'):'—';
+      return `<tr>
+        <td>${t}</td><td>${d.count}</td><td>${fmt$(d.spend)}</td>
+        <td>${fmtNum(d.leads)}</td><td>${fmtNum(d.deals)}</td>
+        <td class="${roi===null?'':roi>=0?'stat-positive':'stat-negative'}">${fmtPct(roi)}</td>
+        <td>${fmt$(cpl)}</td><td>${fmtConv(ltc)}</td><td>${runAgain}</td>
+      </tr>`;
+    }).join('') :
+    '<tr><td colspan="9" class="td-muted" style="text-align:center;padding:20px">No guerrilla campaigns yet</td></tr>';
+
+  destroyChart('rpt-guerrilla-roi');
+  if (tactEntries.length) makeBarChart('rpt-guerrilla-roi', tactEntries.map(([t])=>t), tactEntries.map(([,d])=>d.spend>0?((d.revenue-d.spend)/d.spend)*100:0), CHART_PALETTE, '%');
+
+  // ZIP table
+  const byZip = {};
+  campaigns.forEach(c => {
+    const key = (c.zip||'Unknown')+'|'+(c.city||'');
+    if (!byZip[key]) byZip[key] = {zip:c.zip||'—',city:c.city||'',count:0,spend:0,leads:0,deals:0,revenue:0};
+    const m = calcMetrics(c);
+    byZip[key].count++; byZip[key].spend+=m.spend; byZip[key].leads+=m.leads;
+    byZip[key].deals+=m.deals; byZip[key].revenue+=m.revenue;
+  });
+  document.getElementById('rpt-zip-tbody').innerHTML = Object.values(byZip).sort((a,b)=>b.revenue-a.revenue).map(d=>{
+    const roi=d.spend>0?((d.revenue-d.spend)/d.spend)*100:null;
+    return `<tr><td>${d.zip}</td><td>${d.city}</td><td>${d.count}</td>
+      <td>${fmt$(d.spend)}</td><td>${fmtNum(d.leads)}</td><td>${fmtNum(d.deals)}</td>
+      <td>${fmt$(d.revenue)}</td><td class="${roi===null?'':roi>=0?'stat-positive':'stat-negative'}">${fmtPct(roi)}</td></tr>`;
+  }).join('');
+
+  // History
+  const sorted = [...campaigns].filter(c=>c.start).sort((a,b)=>a.start.localeCompare(b.start));
+  document.getElementById('rpt-history-tbody').innerHTML = sorted.map(c=>{
+    const m=calcMetrics(c); const ins=getInsight(c);
+    const cv=calcConversions(m);
+    return `<tr onclick="openDetail('${c.id}')">
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</td>
+      <td class="td-muted">${c.channel}</td>
+      <td class="td-muted">${c.start||'—'}</td>
+      <td>${fmt$(m.spend)}</td><td>${fmt$(m.revenue)}</td>
+      <td class="${m.profit>=0?'stat-positive':'stat-negative'}">${fmt$(m.profit)}</td>
+      <td class="${m.roi===null?'':m.roi>=0?'stat-positive':'stat-negative'}">${fmtPct(m.roi)}</td>
+      <td>${fmtConv(cv.leadToClose)}</td>
+      <td><span class="badge ${ins.cls}">${ins.label}</span></td>
+    </tr>`;
+  }).join('');
+
+  destroyChart('rpt-history');
+  if (sorted.length) {
+    const ctx = document.getElementById('rpt-history');
+    if (ctx) {
+      chartInstances['rpt-history'] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sorted.map(c=>c.name.substring(0,18)),
+          datasets: [
+            {label:'Spend',   data:sorted.map(c=>calcMetrics(c).spend),   backgroundColor:'#ef444466', borderColor:'#ef4444', borderWidth:1},
+            {label:'Revenue', data:sorted.map(c=>calcMetrics(c).revenue), backgroundColor:'#22c55e66', borderColor:'#22c55e', borderWidth:1}
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins:{legend:{labels:{color:'#8b90a8',boxWidth:12,boxHeight:12}}},
+          scales:{
+            x:{ticks:{color:'#8b90a8',font:{size:10}},grid:{color:'#2e3347'}},
+            y:{ticks:{color:'#8b90a8',callback:v=>'$'+Number(v).toLocaleString()},grid:{color:'#2e3347'}}
+          }
+        }
+      });
+    }
+  }
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function renderSettings() {
+  let tSpend=0, tRev=0;
+  campaigns.forEach(c=>{const m=calcMetrics(c);tSpend+=m.spend;tRev+=m.revenue;});
+  document.getElementById('settings-stats').innerHTML = [
+    {t:'Total Campaigns',     v:campaigns.length},
+    {t:'Channels Used',       v:new Set(campaigns.map(c=>c.channel)).size},
+    {t:'Total Spend Tracked', v:fmt$(tSpend)},
+    {t:'Total Revenue',       v:fmt$(tRev)},
+  ].map(k=>`<div class="card"><div class="card-title">${k.t}</div><div class="card-value" style="font-size:20px">${k.v}</div></div>`).join('');
+}
+
+// ============================================================
+// EXPORT: JSON
+// ============================================================
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(campaigns, null, 2)], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = 'roi-tracker-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON backup exported!');
+}
+
+// ============================================================
+// EXPORT: CSV — FIXED spread syntax
+// ============================================================
+function exportCSV() {
+  const headers = ['Name','Channel','Tactic','ZIP','Status','Spend','Leads','Appointments','Offers','Contracts','Deals','Revenue','Profit','ROI%','Lead-to-Close%','Verdict','Run Again','Created','Updated'];
+  const rows = campaigns.map(c => {
+    const m  = calcMetrics(c);
+    const cv = calcConversions(m);
+    return [
+      c.name, c.channel, c.tactic||'', c.zip||'', c.status,
+      m.spend, m.leads, m.appts, m.offers, m.contracts, m.deals,
+      m.revenue, m.profit,
+      m.roi  !== null ? m.roi.toFixed(1)      : '',
+      cv.leadToClose !== null ? cv.leadToClose.toFixed(1) : '',
+      c.verdict||'', c.runAgain||'',
+      fmtDateTime(c.createdAt), fmtDateTime(c.updatedAt)
+    ];
+  });
+  const allRows = [headers].concat(rows);
+  const csv = allRows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = 'roi-tracker-' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported!');
+}
+
+// ============================================================
+// EXPORT: PDF (client-side via print stylesheet)
+// ============================================================
+function exportPDF(type, campaignId) {
+  const date = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  let content = '';
+
+  if (type === 'campaign' && campaignId) {
+    const c  = campaigns.find(x=>x.id===campaignId);
+    if (!c) return;
+    const m  = calcMetrics(c);
+    const cv = calcConversions(m);
+    const ins = getInsight(c);
+    content = `
+      <h1 style="font-size:20px;margin-bottom:4px">${c.name}</h1>
+      <p style="color:#555;margin-bottom:20px">Channel: ${c.channel}${c.tactic?' · Tactic: '+c.tactic:''} · Exported ${date}</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px">
+        ${[['Total Spend',fmt$(m.spend)],['Revenue',fmt$(m.revenue)],['Profit',fmt$(m.profit)],['ROI',fmtPct(m.roi)],
+           ['Leads',m.leads],['Appointments',m.appts],['Offers',m.offers],['Deals',m.deals],
+           ['Cost/Lead',fmt$(m.cpl)],['Cost/Deal',fmt$(m.cpdeal)],['Lead→Close',fmtConv(cv.leadToClose)],['Verdict',ins.label]]
+          .map(([l,v])=>`<div style="background:#f5f5f5;padding:10px;border-radius:6px"><div style="font-size:10px;color:#888;text-transform:uppercase;margin-bottom:3px">${l}</div><div style="font-size:16px;font-weight:700">${v}</div></div>`).join('')}
+      </div>
+      ${c.whyWorked?`<h3>Why It Worked</h3><p>${c.whyWorked}</p>`:''}
+      ${c.whyFailed?`<h3>Why It Failed</h3><p>${c.whyFailed}</p>`:''}
+      ${c.learned?`<h3>What I Learned</h3><p>${c.learned}</p>`:''}
+      ${c.changes?`<h3>What I Would Change</h3><p>${c.changes}</p>`:''}
+      ${c.notes?`<h3>Notes</h3><p>${c.notes}</p>`:''}`;
+
+  } else if (type === 'dashboard') {
+    let tSpend=0, tLeads=0, tDeals=0, tRevenue=0, tProfit=0;
+    campaigns.forEach(c=>{const m=calcMetrics(c);tSpend+=m.spend;tLeads+=m.leads;tDeals+=m.deals;tRevenue+=m.revenue;tProfit+=m.profit;});
+    const roi = tSpend>0?((tRevenue-tSpend)/tSpend)*100:null;
+    const topCampaigns = [...campaigns]
+      .map(c=>({c,m:calcMetrics(c)}))
+      .filter(x=>x.m.roi!==null)
+      .sort((a,b)=>b.m.roi-a.m.roi)
+      .slice(0,10);
+
+    content = `
+      <h1 style="font-size:22px;margin-bottom:4px">Marketing ROI Dashboard</h1>
+      <p style="color:#555;margin-bottom:20px">Exported ${date} · ${campaigns.length} campaigns tracked</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px">
+        ${[['Total Spend',fmt$(tSpend)],['Total Revenue',fmt$(tRevenue)],['Total Profit',fmt$(tProfit)],['Overall ROI',fmtPct(roi)],
+           ['Total Leads',tLeads],['Closed Deals',tDeals],['Cost/Lead',fmt$(tSpend>0&&tLeads>0?tSpend/tLeads:null)],['Campaigns',campaigns.length]]
+          .map(([l,v])=>`<div style="background:#f5f5f5;padding:10px;border-radius:6px"><div style="font-size:10px;color:#888;text-transform:uppercase;margin-bottom:3px">${l}</div><div style="font-size:16px;font-weight:700">${v}</div></div>`).join('')}
+      </div>
+      <h2 style="font-size:15px;margin-bottom:10px">Top Campaigns by ROI</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr style="background:#f0f0f0">${['Campaign','Channel','Spend','Revenue','Profit','ROI %','Deals','Insight'].map(h=>`<th style="padding:8px;text-align:left;border-bottom:1px solid #ddd">${h}</th>`).join('')}</tr></thead>
+        <tbody>${topCampaigns.map(({c,m})=>{const ins=getInsight(c);return`<tr><td style="padding:7px;border-bottom:1px solid #eee;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</td><td style="padding:7px;border-bottom:1px solid #eee">${c.channel}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(m.spend)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(m.revenue)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(m.profit)}</td><td style="padding:7px;border-bottom:1px solid #eee;font-weight:700;color:${m.roi>=0?'#16a34a':'#dc2626'}">${fmtPct(m.roi)}</td><td style="padding:7px;border-bottom:1px solid #eee">${m.deals}</td><td style="padding:7px;border-bottom:1px solid #eee">${ins.label}</td></tr>`;}).join('')}</tbody>
+      </table>`;
+
+  } else { // reports
+    const byChannel = buildChannelAgg(campaigns);
+    const entries   = Object.entries(byChannel).sort((a,b)=>{
+      const ra=a[1].spend>0?((a[1].revenue-a[1].spend)/a[1].spend)*100:-999;
+      const rb=b[1].spend>0?((b[1].revenue-b[1].spend)/b[1].spend)*100:-999;
+      return rb-ra;
+    });
+
+    content = `
+      <h1 style="font-size:22px;margin-bottom:4px">Marketing Channel Report</h1>
+      <p style="color:#555;margin-bottom:20px">Exported ${date} · ${campaigns.length} campaigns</p>
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr style="background:#f0f0f0">${['Channel','Runs','Spend','Revenue','Profit','ROI%','Leads','CPL','Lead→Close'].map(h=>`<th style="padding:8px;text-align:left;border-bottom:1px solid #ddd">${h}</th>`).join('')}</tr></thead>
+        <tbody>${entries.map(([ch,d])=>{
+          const roi=d.spend>0?((d.revenue-d.spend)/d.spend)*100:null;
+          const ltc=d.leads>0?d.deals/d.leads*100:null;
+          return`<tr><td style="padding:7px;border-bottom:1px solid #eee">${ch}</td><td style="padding:7px;border-bottom:1px solid #eee">${d.count}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(d.spend)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(d.revenue)}</td><td style="padding:7px;border-bottom:1px solid #eee;color:${d.profit>=0?'#16a34a':'#dc2626'}">${fmt$(d.profit)}</td><td style="padding:7px;border-bottom:1px solid #eee;font-weight:700;color:${roi===null?'#333':roi>=0?'#16a34a':'#dc2626'}">${fmtPct(roi)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmtNum(d.leads)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmt$(d.leads>0?d.spend/d.leads:null)}</td><td style="padding:7px;border-bottom:1px solid #eee">${fmtConv(ltc)}</td></tr>`;
+        }).join('')}</tbody>
+      </table>`;
+  }
+
+  const win = window.open('', '_blank', 'width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ROI Tracker Export</title>
+    <style>
+      body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1a;padding:32px 40px;max-width:960px;margin:0 auto;line-height:1.5}
+      h1,h2,h3{margin-bottom:8px;margin-top:24px} h3{font-size:13px;color:#444;text-transform:uppercase;letter-spacing:.04em}
+      p{color:#555;font-size:13px;margin-bottom:12px}
+      @media print{body{padding:16px}button{display:none}}
+    </style>
+  </head><body>
+    <div style="margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #eee;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888">Marketing ROI Tracker</span>
+      <button onclick="window.print()" style="padding:7px 14px;background:#4f6ef7;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px">🖨 Print / Save PDF</button>
+    </div>
+    ${content}
+  </body></html>`);
+  win.document.close();
+}
+
+// ============================================================
+// IMPORT
+// ============================================================
+function importJSON(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Not an array');
+      if (!confirm(`Import ${data.length} campaigns? This will replace all current data.`)) return;
+      campaigns = data;
+      campaigns.forEach(c => {
+        if (!c.createdAt) c.createdAt = new Date().toISOString();
+        if (!c.updatedAt) c.updatedAt = c.createdAt;
+      });
+      saveData();
+      showToast('Data imported successfully!');
+      renderSettings();
+    } catch(err) { alert('Error importing file. Make sure it is a valid JSON backup.'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('WARNING: Permanently delete ALL campaign data. This cannot be undone.')) return;
+  const typed = prompt('Type DELETE to confirm:');
+  if (typed !== 'DELETE') { showToast('Clear cancelled.'); return; }
+  campaigns = [];
+  saveData();
+  showToast('All data cleared.');
+  renderSettings();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  loadData();
+  populateFormSelects();
+  updateSortHeaders();
+  // Hide tactic filter initially
+  document.getElementById('filter-tactic').style.display = 'none';
+  renderDashboard();
+}
+
+init();
+</script>
+</body>
+</html>
