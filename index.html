@@ -211,6 +211,41 @@
   #toast { position: fixed; bottom: 22px; right: 22px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 13px 20px; font-size: 13px; color: var(--text); z-index: 9999; transform: translateY(100px); opacity: 0; transition: all .3s; pointer-events: none; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
   #toast.show { transform: translateY(0); opacity: 1; }
 
+  /* Contact Updates Timeline */
+  .contact-log-section { margin-bottom: 18px; }
+  .contact-log-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .contact-timeline { display: flex; flex-direction: column; gap: 10px; }
+  .contact-entry { background: var(--bg3); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius2); padding: 12px 14px; position: relative; transition: border-color var(--transition); }
+  .contact-entry:hover { border-color: var(--border2); border-left-color: var(--accent); }
+  .contact-entry.dir-inbound { border-left-color: var(--teal); }
+  .contact-entry.dir-outbound { border-left-color: var(--purple); }
+  .contact-row1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .contact-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--text3); }
+  .contact-type { font-weight: 600; color: var(--text); font-size: 13px; }
+  .contact-dir { font-size: 11px; color: var(--text2); }
+  .contact-person { font-size: 12px; color: var(--text); font-weight: 500; }
+  .contact-summary { font-size: 13px; color: var(--text); line-height: 1.55; margin: 6px 0; }
+  .contact-next { font-size: 12px; color: var(--text2); margin-top: 6px; padding: 7px 10px; background: rgba(79,110,247,.08); border-radius: var(--radius2); border-left: 2px solid var(--accent); }
+  .contact-next-label { font-weight: 600; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 6px; }
+  .contact-actions { display: flex; gap: 4px; }
+  .contact-actions .btn-icon { padding: 3px 6px; font-size: 11px; }
+  .contact-empty { text-align: center; padding: 28px 16px; background: var(--bg3); border: 1px dashed var(--border); border-radius: var(--radius2); color: var(--text2); font-size: 13px; }
+  .status-hot { background: rgba(239,68,68,.15); color: #f87171; }
+  .status-warm { background: rgba(245,158,11,.15); color: #fbbf24; }
+  .status-cold { background: rgba(79,110,247,.15); color: #818cf8; }
+  .status-no-answer { background: rgba(139,144,168,.15); color: var(--text2); }
+  .status-appointment-set { background: rgba(34,197,94,.15); color: #4ade80; }
+  .status-dead-lead { background: rgba(239,68,68,.08); color: var(--text3); text-decoration: line-through; }
+
+  /* Mini Modal (contact update form) */
+  .mini-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 1100; align-items: center; justify-content: center; padding: 20px; }
+  .mini-modal-overlay.open { display: flex; }
+  .mini-modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+  .mini-modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .mini-modal-title { font-size: 15px; font-weight: 600; }
+  .mini-modal-body { padding: 18px 20px; }
+  .mini-modal-footer { padding: 12px 20px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
   /* Sync status indicator */
   .sync-status { position: fixed; bottom: 20px; left: 20px; display: flex; align-items: center; gap: 8px; background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text2); z-index: 100; transition: opacity .3s; }
   .sync-status.hidden { opacity: 0; pointer-events: none; }
@@ -869,6 +904,76 @@
   </div>
 </div>
 
+<!-- Contact Update Mini Modal -->
+<div class="mini-modal-overlay" id="contact-modal">
+  <div class="mini-modal">
+    <div class="mini-modal-header">
+      <div class="mini-modal-title" id="contact-modal-title">Add Contact Update</div>
+      <button class="modal-close" onclick="closeContactModal()">✕</button>
+    </div>
+    <div class="mini-modal-body">
+      <form id="contact-form" onsubmit="saveContactUpdate(event)">
+        <input type="hidden" id="ce-id">
+        <div class="form-grid-2" style="gap:12px">
+          <div class="form-group">
+            <label>Contact Type</label>
+            <select id="ce-type" required>
+              <option value="">Select...</option>
+              <option>Inbound Call</option>
+              <option>Outbound Call</option>
+              <option>Text</option>
+              <option>Email</option>
+              <option>Voicemail</option>
+              <option>Meeting</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Direction</label>
+            <select id="ce-direction" required>
+              <option value="">Select...</option>
+              <option>They contacted me</option>
+              <option>I contacted them</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Person Name</label>
+            <input type="text" id="ce-person" placeholder="e.g. John Seller">
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="ce-status">
+              <option value="">Select...</option>
+              <option>Hot</option>
+              <option>Warm</option>
+              <option>Cold</option>
+              <option>No Answer</option>
+              <option>Appointment Set</option>
+              <option>Dead Lead</option>
+            </select>
+          </div>
+          <div class="form-group full" style="grid-column:1/-1">
+            <label>Summary</label>
+            <textarea id="ce-summary" placeholder="What was discussed?" style="min-height:72px"></textarea>
+          </div>
+          <div class="form-group full" style="grid-column:1/-1">
+            <label>Next Step</label>
+            <textarea id="ce-next" placeholder="What happens next?" style="min-height:52px"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Follow-Up Date</label>
+            <input type="date" id="ce-followup">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="mini-modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeContactModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveContactUpdate()">💾 Save Update</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -1040,6 +1145,7 @@ function loadLocalData() {
       campaigns.forEach(c => {
         if (!c.createdAt) c.createdAt = new Date().toISOString();
         if (!c.updatedAt) c.updatedAt = c.createdAt;
+        if (!Array.isArray(c.contactLog)) c.contactLog = [];
       });
     } catch(e) { campaigns = []; }
   }
@@ -1107,6 +1213,7 @@ function toDbRow(c) {
     changes: c.changes || '',
     never: c.never || '',
     notes: c.notes || '',
+    contact_log: Array.isArray(c.contactLog) ? c.contactLog : [],
     created_at: c.createdAt,
     updated_at: c.updatedAt
   };
@@ -1132,6 +1239,7 @@ function fromDbRow(r) {
     repeatPotential: num(r.repeat_potential),
     whyWorked: r.why_worked || '', whyFailed: r.why_failed || '',
     learned: r.learned || '', changes: r.changes || '', never: r.never || '', notes: r.notes || '',
+    contactLog: Array.isArray(r.contact_log) ? r.contact_log : [],
     createdAt: r.created_at, updatedAt: r.updated_at
   };
 }
@@ -1785,7 +1893,7 @@ function renderCampaignsTable() {
       <td>
         <div style="font-weight:600;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
         ${c.tactic?`<div class="td-small">⚡ ${c.tactic}</div>`:''}
-        <div class="td-small">${c.zip?c.zip+' · ':''}<span style="color:var(--text3)">${fmtDate(c.updatedAt)}</span></div>
+        <div class="td-small">${c.zip?c.zip+' · ':''}<span style="color:var(--text3)">${fmtDate(c.updatedAt)}</span>${Array.isArray(c.contactLog)&&c.contactLog.length?` · <span style="color:var(--accent)">💬 ${c.contactLog.length}</span>`:''}</div>
       </td>
       <td class="td-muted">${CHANNEL_ICONS[c.channel]||''} ${c.channel}</td>
       <td><span class="badge ${statusBadge[c.status]||'badge-gray'}">${c.status}</span></td>
@@ -1907,6 +2015,7 @@ async function saveCampaign(e) {
     execRating: gn('f-exec-rating'), leadQuality: gn('f-lead-quality'), repeatPotential: gn('f-repeat-potential'),
     whyWorked: gv('f-why-worked'), whyFailed: gv('f-why-failed'), learned: gv('f-learned'),
     changes: gv('f-changes'), never: gv('f-never'), notes: gv('f-notes'),
+    contactLog: existing && Array.isArray(existing.contactLog) ? existing.contactLog : [],
     createdAt: existing ? existing.createdAt : now,
     updatedAt: now
   };
@@ -2080,6 +2189,10 @@ function openDetail(id) {
     ${noteBlock('Notes', c.notes)}
 
     <div class="divider"></div>
+
+    ${renderContactLog(c.id)}
+
+    <div class="divider"></div>
     <div style="display:flex;gap:20px;font-size:11px;color:var(--text3)">
       <span>Created: ${fmtDateTime(c.createdAt)}</span>
       <span>Last Updated: ${fmtDateTime(c.updatedAt)}</span>
@@ -2096,6 +2209,181 @@ function closeModal() {
 
 document.getElementById('detail-modal').addEventListener('click', function(e) {
   if (e.target === this) closeModal();
+});
+
+// ============================================================
+// CONTACT UPDATES / FOLLOW-UP TIMELINE
+// ============================================================
+let editingContactId = null;
+
+function ensureContactLog(c) {
+  if (!Array.isArray(c.contactLog)) c.contactLog = [];
+  return c.contactLog;
+}
+
+function renderContactLog(campaignId) {
+  const c = campaigns.find(x => x.id === campaignId);
+  if (!c) return '';
+  const log = ensureContactLog(c);
+  const sorted = [...log].sort((a,b) => (b.timestamp||'').localeCompare(a.timestamp||''));
+
+  const timeline = sorted.length === 0
+    ? `<div class="contact-empty">No contact updates yet. Click "+ Add Contact Update" to log your first interaction.</div>`
+    : `<div class="contact-timeline">${sorted.map(e => renderContactEntry(e, campaignId)).join('')}</div>`;
+
+  return `
+    <div class="contact-log-section">
+      <div class="contact-log-header">
+        <div class="detail-section-title" style="margin:0;padding:0;border:none">Contact Updates ${sorted.length?`<span class="text3" style="font-weight:400;margin-left:6px">(${sorted.length})</span>`:''}</div>
+        <button class="btn btn-secondary btn-sm" onclick="openContactModal('${campaignId}')">+ Add Contact Update</button>
+      </div>
+      ${timeline}
+    </div>
+  `;
+}
+
+function statusClass(status) {
+  if (!status) return 'badge-gray';
+  return 'status-' + status.toLowerCase().replace(/\s+/g,'-');
+}
+
+function directionClass(dir) {
+  if (dir === 'They contacted me') return 'dir-inbound';
+  if (dir === 'I contacted them') return 'dir-outbound';
+  return '';
+}
+
+function directionIcon(dir) {
+  if (dir === 'They contacted me') return '←';
+  if (dir === 'I contacted them') return '→';
+  return '•';
+}
+
+function renderContactEntry(e, campaignId) {
+  const status = e.status ? `<span class="badge ${statusClass(e.status)}">${e.status}</span>` : '';
+  const followUp = e.followUpDate ? `<span class="contact-meta">📅 Follow up: ${fmtDate(e.followUpDate)}</span>` : '';
+  return `
+    <div class="contact-entry ${directionClass(e.direction)}">
+      <div class="contact-row1">
+        <div class="flex-gap">
+          <span class="contact-type">${directionIcon(e.direction)} ${e.type||'Contact'}</span>
+          ${e.person ? `<span class="contact-person">${escapeHtml(e.person)}</span>` : ''}
+          ${status}
+        </div>
+        <div class="contact-actions">
+          <button class="btn btn-icon btn-sm" onclick="editContactUpdate('${campaignId}','${e.id}')" title="Edit">✏️</button>
+          <button class="btn btn-icon btn-sm" style="color:var(--red)" onclick="deleteContactUpdate('${campaignId}','${e.id}')" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="contact-meta" style="margin-bottom:4px">
+        <span>${fmtDateTime(e.timestamp)}</span>
+        ${e.direction ? `<span>· ${e.direction}</span>` : ''}
+      </div>
+      ${e.summary ? `<div class="contact-summary">${escapeHtml(e.summary)}</div>` : ''}
+      ${e.nextStep ? `<div class="contact-next"><span class="contact-next-label">Next:</span>${escapeHtml(e.nextStep)}</div>` : ''}
+      ${followUp}
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function openContactModal(campaignId, contactId) {
+  currentDetailId = campaignId;
+  editingContactId = contactId || null;
+  document.getElementById('contact-form').reset();
+  document.getElementById('ce-id').value = '';
+  document.getElementById('contact-modal-title').textContent = contactId ? 'Edit Contact Update' : 'Add Contact Update';
+
+  if (contactId) {
+    const c = campaigns.find(x => x.id === campaignId);
+    const entry = c && c.contactLog ? c.contactLog.find(e => e.id === contactId) : null;
+    if (entry) {
+      document.getElementById('ce-id').value = entry.id;
+      document.getElementById('ce-type').value = entry.type || '';
+      document.getElementById('ce-direction').value = entry.direction || '';
+      document.getElementById('ce-person').value = entry.person || '';
+      document.getElementById('ce-status').value = entry.status || '';
+      document.getElementById('ce-summary').value = entry.summary || '';
+      document.getElementById('ce-next').value = entry.nextStep || '';
+      document.getElementById('ce-followup').value = entry.followUpDate || '';
+    }
+  }
+
+  document.getElementById('contact-modal').classList.add('open');
+  setTimeout(() => document.getElementById('ce-type').focus(), 50);
+}
+
+function closeContactModal() {
+  document.getElementById('contact-modal').classList.remove('open');
+  editingContactId = null;
+}
+
+async function saveContactUpdate(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const type = document.getElementById('ce-type').value;
+  const direction = document.getElementById('ce-direction').value;
+  if (!type || !direction) {
+    showToast('Contact Type and Direction are required.');
+    return;
+  }
+  const c = campaigns.find(x => x.id === currentDetailId);
+  if (!c) return;
+  ensureContactLog(c);
+
+  const entry = {
+    id: editingContactId || ('u-' + Date.now()),
+    timestamp: editingContactId ? (c.contactLog.find(x=>x.id===editingContactId)?.timestamp || new Date().toISOString()) : new Date().toISOString(),
+    type,
+    direction,
+    person: document.getElementById('ce-person').value.trim(),
+    summary: document.getElementById('ce-summary').value.trim(),
+    nextStep: document.getElementById('ce-next').value.trim(),
+    followUpDate: document.getElementById('ce-followup').value || '',
+    status: document.getElementById('ce-status').value
+  };
+
+  if (editingContactId) {
+    const idx = c.contactLog.findIndex(x => x.id === editingContactId);
+    if (idx >= 0) c.contactLog[idx] = entry;
+  } else {
+    c.contactLog.push(entry);
+  }
+  c.updatedAt = new Date().toISOString();
+
+  await saveRecord(c);
+
+  closeContactModal();
+  // Refresh detail modal with the new entry visible
+  openDetail(currentDetailId);
+  showToast(editingContactId ? 'Update edited.' : 'Contact update added.');
+}
+
+function editContactUpdate(campaignId, contactId) {
+  openContactModal(campaignId, contactId);
+}
+
+async function deleteContactUpdate(campaignId, contactId) {
+  if (!confirm('Delete this contact update? This cannot be undone.')) return;
+  const c = campaigns.find(x => x.id === campaignId);
+  if (!c || !Array.isArray(c.contactLog)) return;
+  c.contactLog = c.contactLog.filter(e => e.id !== contactId);
+  c.updatedAt = new Date().toISOString();
+  await saveRecord(c);
+  openDetail(campaignId);
+  showToast('Contact update deleted.');
+}
+
+// Close mini-modal on overlay click
+document.getElementById('contact-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeContactModal();
+});
+// Close on Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && document.getElementById('contact-modal').classList.contains('open')) closeContactModal();
 });
 
 // ============================================================
@@ -2393,6 +2681,7 @@ function importJSON(input) {
       campaigns.forEach(c => {
         if (!c.createdAt) c.createdAt = new Date().toISOString();
         if (!c.updatedAt) c.updatedAt = c.createdAt;
+        if (!Array.isArray(c.contactLog)) c.contactLog = [];
       });
       saveData();
       showToast('Data imported successfully!');
