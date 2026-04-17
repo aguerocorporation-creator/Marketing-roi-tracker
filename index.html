@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Marketing ROI Tracker</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ============================================================
+  // SUPABASE CONFIG — replace these with your project values
+  // See setup guide at the bottom of this file
+  // ============================================================
+  window.SUPABASE_CONFIG = {
+    url: 'https://nmxtqxyiobbkitnkpjxl.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5teHRxeHlpb2Jia2l0bmtwanhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzODQwNjcsImV4cCI6MjA5MTk2MDA2N30.1vgGDxvcq1go3wTsaCDj-fCninsGx0e0-PQMcWyYyX8'
+  };
+</script>
 <style>
   :root {
     --bg: #0f1117;
@@ -200,6 +211,35 @@
   #toast { position: fixed; bottom: 22px; right: 22px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 13px 20px; font-size: 13px; color: var(--text); z-index: 9999; transform: translateY(100px); opacity: 0; transition: all .3s; pointer-events: none; box-shadow: 0 4px 20px rgba(0,0,0,.4); }
   #toast.show { transform: translateY(0); opacity: 1; }
 
+  /* Sync status indicator */
+  .sync-status { position: fixed; bottom: 20px; left: 20px; display: flex; align-items: center; gap: 8px; background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text2); z-index: 100; transition: opacity .3s; }
+  .sync-status.hidden { opacity: 0; pointer-events: none; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .sync-dot.syncing { background: var(--yellow); animation: pulse 1s infinite; }
+  .sync-dot.offline { background: var(--text3); }
+  .sync-dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .user-pill { padding: 10px 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text2); }
+  .user-email { font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-logout { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 11px; padding: 2px 4px; }
+  .btn-logout:hover { color: var(--red); }
+
+  /* Auth screen */
+  #auth-screen { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+  #auth-screen.open { display: flex; }
+  .auth-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 36px 36px 28px; width: 100%; max-width: 400px; }
+  .auth-logo { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .auth-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .auth-sub { font-size: 13px; color: var(--text2); margin-bottom: 26px; }
+  .auth-form .form-group { margin-bottom: 14px; }
+  .auth-tabs { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .auth-tab { flex: 1; padding: 10px; font-size: 13px; color: var(--text2); cursor: pointer; text-align: center; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all var(--transition); }
+  .auth-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .auth-error { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: #f87171; font-size: 12px; padding: 10px 12px; border-radius: var(--radius2); margin-bottom: 14px; display: none; }
+  .auth-error.show { display: block; }
+  .auth-footer { font-size: 11px; color: var(--text3); text-align: center; margin-top: 18px; }
+  .config-warning { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); color: #fbbf24; font-size: 12px; padding: 12px 14px; border-radius: var(--radius2); margin-bottom: 18px; line-height: 1.5; }
+
   /* Print */
   @media print {
     #sidebar, .btn, .filters-bar, .modal-overlay, #toast { display: none !important; }
@@ -238,6 +278,48 @@
 </style>
 </head>
 <body>
+<!-- Auth Screen -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">ROI Tracker</div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to access your campaigns across devices</div>
+
+    <div id="config-warning" class="config-warning" style="display:none">
+      ⚠️ Supabase is not configured yet. The app will run in local-only mode (no cloud sync). See the setup guide to enable cloud sync.
+    </div>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-signin" onclick="switchAuthTab('signin')">Sign In</div>
+      <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</div>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+
+    <form id="auth-form" class="auth-form" onsubmit="handleAuth(event)">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="auth-email" required placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" required placeholder="••••••••" minlength="6" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary" id="auth-submit" style="width:100%;justify-content:center;padding:10px">Sign In</button>
+    </form>
+
+    <div class="auth-footer">
+      <span id="continue-local-link" style="cursor:pointer;color:var(--text2);text-decoration:underline" onclick="continueLocalOnly()">Continue without cloud sync (local only)</span>
+    </div>
+  </div>
+</div>
+
+<!-- Sync Status Indicator -->
+<div id="sync-status" class="sync-status hidden">
+  <span id="sync-dot" class="sync-dot"></span>
+  <span id="sync-text">Synced</span>
+</div>
+
 <div id="app">
   <!-- Sidebar -->
   <nav id="sidebar">
@@ -270,6 +352,10 @@
       </div>
     </div>
     <div class="sidebar-bottom">
+      <div class="user-pill" id="user-pill" style="display:none">
+        <span class="user-email" id="user-email-display"></span>
+        <button class="btn-logout" onclick="signOut()" title="Sign out">Sign out</button>
+      </div>
       <div class="nav-item" data-page="settings" onclick="showPage('settings')">
         <span class="nav-icon">⚙️</span> Settings & Backup
       </div>
@@ -637,6 +723,9 @@
         <div class="flex-gap mt16 mb24">
           <button type="submit" class="btn btn-primary">💾 Save Campaign</button>
           <button type="button" class="btn btn-secondary" onclick="showPage('campaigns')">Cancel</button>
+          <span id="autosave-indicator" class="fs12 text3" style="margin-left:8px;display:none">
+            <span id="autosave-text">Saved</span>
+          </span>
           <span id="form-last-updated" class="fs12 text3" style="margin-left:8px"></span>
         </div>
       </form>
@@ -904,6 +993,32 @@ const SEED_DATA = [
 ];
 
 // ============================================================
+// SUPABASE CLIENT + CLOUD SYNC
+// ============================================================
+let sb = null;
+let currentUser = null;
+let cloudEnabled = false;
+let isOnline = navigator.onLine;
+let pendingSync = []; // Queue of operations while offline
+
+const CLOUD_TABLE = 'campaigns';
+const PENDING_KEY = 'roi-pending-sync';
+
+function initSupabase() {
+  const cfg = window.SUPABASE_CONFIG || {};
+  if (!cfg.url || !cfg.anonKey || cfg.url === 'YOUR_SUPABASE_URL' || cfg.anonKey === 'YOUR_SUPABASE_ANON_KEY') {
+    return false;
+  }
+  try {
+    sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    return true;
+  } catch(e) {
+    console.error('Supabase init failed:', e);
+    return false;
+  }
+}
+
+// ============================================================
 // STATE
 // ============================================================
 let campaigns = [];
@@ -912,30 +1027,357 @@ let chartInstances = {};
 let sortField = 'createdAt';
 let sortDir = 'desc';
 let currentDetailId = null;
+let autosaveTimer = null;
 
 // ============================================================
-// DATA LAYER
+// DATA LAYER — local first, cloud sync when available
 // ============================================================
-function loadData() {
+function loadLocalData() {
   const stored = localStorage.getItem('roi-campaigns');
   if (stored) {
     try {
       campaigns = JSON.parse(stored);
-      // Migration: ensure all records have updatedAt/createdAt
       campaigns.forEach(c => {
         if (!c.createdAt) c.createdAt = new Date().toISOString();
         if (!c.updatedAt) c.updatedAt = c.createdAt;
       });
     } catch(e) { campaigns = []; }
   }
-  if (campaigns.length === 0) {
-    campaigns = JSON.parse(JSON.stringify(SEED_DATA));
-    saveData();
+  const stash = localStorage.getItem(PENDING_KEY);
+  if (stash) {
+    try { pendingSync = JSON.parse(stash) || []; } catch(e) { pendingSync = []; }
   }
 }
 
-function saveData() {
+function saveLocalData() {
   localStorage.setItem('roi-campaigns', JSON.stringify(campaigns));
+}
+
+function savePendingSync() {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(pendingSync));
+}
+
+// Convert local camelCase fields to DB snake_case
+function toDbRow(c) {
+  return {
+    id: c.id,
+    user_id: currentUser?.id,
+    name: c.name || '',
+    channel: c.channel || '',
+    tactic: c.tactic || '',
+    audience: c.audience || '',
+    zip: c.zip || '',
+    city: c.city || '',
+    state: c.state || '',
+    start_date: c.start || null,
+    end_date: c.end || null,
+    status: c.status || '',
+    budget: num(c.budget),
+    actual_spend: num(c.actualSpend),
+    print_cost: num(c.printCost),
+    placement_cost: num(c.placementCost),
+    labor_cost: num(c.laborCost),
+    other_costs: num(c.otherCosts),
+    total_spend: num(c.totalSpend),
+    leads: num(c.leads),
+    appointments: num(c.appointments),
+    offers: num(c.offers),
+    contracts: num(c.contracts),
+    deals: num(c.deals),
+    revenue: num(c.revenue),
+    profit: num(c.profit),
+    qty: num(c.qty),
+    qr_scans: num(c.qrScans),
+    calls: num(c.calls),
+    texts: num(c.texts),
+    visibility: num(c.visibility),
+    area_quality: num(c.areaQuality),
+    compliance: c.compliance || '',
+    removed: c.removed || '',
+    weather: c.weather || '',
+    cta: c.cta || '',
+    verdict: c.verdict || '',
+    run_again: c.runAgain || '',
+    execution_rating: num(c.execRating),
+    lead_quality_rating: num(c.leadQuality),
+    repeat_potential: num(c.repeatPotential),
+    why_worked: c.whyWorked || '',
+    why_failed: c.whyFailed || '',
+    learned: c.learned || '',
+    changes: c.changes || '',
+    never: c.never || '',
+    notes: c.notes || '',
+    created_at: c.createdAt,
+    updated_at: c.updatedAt
+  };
+}
+
+// Convert DB snake_case back to local camelCase
+function fromDbRow(r) {
+  return {
+    id: r.id, name: r.name, channel: r.channel, tactic: r.tactic || '',
+    audience: r.audience || '', zip: r.zip || '', city: r.city || '', state: r.state || '',
+    start: r.start_date || '', end: r.end_date || '', status: r.status || '',
+    budget: num(r.budget), actualSpend: num(r.actual_spend),
+    printCost: num(r.print_cost), placementCost: num(r.placement_cost),
+    laborCost: num(r.labor_cost), otherCosts: num(r.other_costs), totalSpend: num(r.total_spend),
+    leads: num(r.leads), appointments: num(r.appointments), offers: num(r.offers),
+    contracts: num(r.contracts), deals: num(r.deals),
+    revenue: num(r.revenue), profit: num(r.profit),
+    qty: num(r.qty), qrScans: num(r.qr_scans), calls: num(r.calls), texts: num(r.texts),
+    visibility: num(r.visibility), areaQuality: num(r.area_quality),
+    compliance: r.compliance || '', removed: r.removed || '', weather: r.weather || '', cta: r.cta || '',
+    verdict: r.verdict || '', runAgain: r.run_again || '',
+    execRating: num(r.execution_rating), leadQuality: num(r.lead_quality_rating),
+    repeatPotential: num(r.repeat_potential),
+    whyWorked: r.why_worked || '', whyFailed: r.why_failed || '',
+    learned: r.learned || '', changes: r.changes || '', never: r.never || '', notes: r.notes || '',
+    createdAt: r.created_at, updatedAt: r.updated_at
+  };
+}
+
+function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+// Fetch campaigns from cloud
+async function fetchFromCloud() {
+  if (!cloudEnabled || !currentUser) return;
+  setSyncStatus('syncing', 'Syncing…');
+  try {
+    const { data, error } = await sb.from(CLOUD_TABLE).select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    if (error) throw error;
+    campaigns = (data || []).map(fromDbRow);
+    saveLocalData();
+    setSyncStatus('synced', 'Synced');
+    return true;
+  } catch(e) {
+    console.error('Fetch failed:', e);
+    setSyncStatus('error', 'Sync error');
+    return false;
+  }
+}
+
+// Push one record to cloud (upsert)
+async function pushToCloud(c) {
+  if (!cloudEnabled || !currentUser) {
+    queuePending('upsert', c);
+    return;
+  }
+  if (!isOnline) {
+    queuePending('upsert', c);
+    return;
+  }
+  setSyncStatus('syncing', 'Saving…');
+  try {
+    const { error } = await sb.from(CLOUD_TABLE).upsert(toDbRow(c), { onConflict: 'id' });
+    if (error) throw error;
+    setSyncStatus('synced', 'Saved');
+  } catch(e) {
+    console.error('Push failed:', e);
+    queuePending('upsert', c);
+    setSyncStatus('error', 'Offline — queued');
+  }
+}
+
+// Delete from cloud
+async function deleteFromCloud(id) {
+  if (!cloudEnabled || !currentUser) { queuePending('delete', { id }); return; }
+  if (!isOnline) { queuePending('delete', { id }); return; }
+  setSyncStatus('syncing', 'Deleting…');
+  try {
+    const { error } = await sb.from(CLOUD_TABLE).delete().eq('id', id).eq('user_id', currentUser.id);
+    if (error) throw error;
+    setSyncStatus('synced', 'Saved');
+  } catch(e) {
+    console.error('Delete failed:', e);
+    queuePending('delete', { id });
+    setSyncStatus('error', 'Offline — queued');
+  }
+}
+
+function queuePending(op, payload) {
+  pendingSync.push({ op, payload, ts: Date.now() });
+  savePendingSync();
+}
+
+// Drain offline queue when back online
+async function drainPendingSync() {
+  if (!cloudEnabled || !currentUser || !isOnline || !pendingSync.length) return;
+  setSyncStatus('syncing', `Syncing ${pendingSync.length} change${pendingSync.length>1?'s':''}…`);
+  const queue = [...pendingSync];
+  pendingSync = [];
+  savePendingSync();
+  for (const item of queue) {
+    try {
+      if (item.op === 'upsert') {
+        await sb.from(CLOUD_TABLE).upsert(toDbRow(item.payload), { onConflict: 'id' });
+      } else if (item.op === 'delete') {
+        await sb.from(CLOUD_TABLE).delete().eq('id', item.payload.id).eq('user_id', currentUser.id);
+      }
+    } catch(e) {
+      console.error('Drain failed for item, re-queueing:', e);
+      pendingSync.push(item);
+    }
+  }
+  savePendingSync();
+  if (pendingSync.length === 0) setSyncStatus('synced', 'All synced');
+  else setSyncStatus('error', `${pendingSync.length} items pending`);
+}
+
+// Sync status UI
+function setSyncStatus(state, text) {
+  const el = document.getElementById('sync-status');
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  if (!el) return;
+  if (!cloudEnabled) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  dot.className = 'sync-dot ' + (state === 'syncing' ? 'syncing' : state === 'offline' ? 'offline' : state === 'error' ? 'error' : '');
+  txt.textContent = text;
+  if (state === 'synced') {
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => { if (cloudEnabled && isOnline) el.classList.add('hidden'); }, 2500);
+  }
+}
+
+// Online/offline listeners
+window.addEventListener('online', () => {
+  isOnline = true;
+  setSyncStatus('syncing', 'Back online — syncing…');
+  drainPendingSync();
+});
+window.addEventListener('offline', () => {
+  isOnline = false;
+  setSyncStatus('offline', 'Offline');
+});
+
+// ============================================================
+// AUTH
+// ============================================================
+function switchAuthTab(mode) {
+  document.getElementById('tab-signin').classList.toggle('active', mode === 'signin');
+  document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('auth-submit').textContent = mode === 'signin' ? 'Sign In' : 'Create Account';
+  document.getElementById('auth-form').dataset.mode = mode;
+  document.getElementById('auth-error').classList.remove('show');
+  document.getElementById('auth-password').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+}
+
+async function handleAuth(e) {
+  e.preventDefault();
+  const mode = document.getElementById('auth-form').dataset.mode || 'signin';
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const err = document.getElementById('auth-error');
+  const btn = document.getElementById('auth-submit');
+  err.classList.remove('show');
+  btn.disabled = true;
+  btn.textContent = mode === 'signin' ? 'Signing in…' : 'Creating account…';
+
+  try {
+    const { data, error } = mode === 'signin'
+      ? await sb.auth.signInWithPassword({ email, password })
+      : await sb.auth.signUp({ email, password });
+    if (error) throw error;
+    if (mode === 'signup' && !data.session) {
+      err.textContent = 'Account created! Check your email to confirm, then sign in.';
+      err.style.background = 'rgba(34,197,94,.1)';
+      err.style.borderColor = 'rgba(34,197,94,.3)';
+      err.style.color = '#4ade80';
+      err.classList.add('show');
+      switchAuthTab('signin');
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+      return;
+    }
+    // Successful login — user will be set by auth state change handler
+  } catch(ex) {
+    err.textContent = ex.message || 'Authentication failed.';
+    err.style.background = ''; err.style.borderColor = ''; err.style.color = '';
+    err.classList.add('show');
+    btn.disabled = false;
+    btn.textContent = mode === 'signin' ? 'Sign In' : 'Create Account';
+  }
+}
+
+async function signOut() {
+  if (!confirm('Sign out? Your local copy will remain on this device.')) return;
+  if (cloudEnabled && sb) {
+    try { await sb.auth.signOut(); } catch(e) {}
+  }
+  currentUser = null;
+  showAuthScreen();
+}
+
+function showAuthScreen() {
+  document.getElementById('auth-screen').classList.add('open');
+  document.getElementById('user-pill').style.display = 'none';
+  document.getElementById('sync-status').classList.add('hidden');
+}
+
+function hideAuthScreen() {
+  document.getElementById('auth-screen').classList.remove('open');
+  if (currentUser) {
+    document.getElementById('user-pill').style.display = 'flex';
+    document.getElementById('user-email-display').textContent = currentUser.email;
+  }
+}
+
+function continueLocalOnly() {
+  cloudEnabled = false;
+  hideAuthScreen();
+  document.getElementById('user-pill').style.display = 'none';
+  document.getElementById('sync-status').classList.add('hidden');
+  initApp();
+}
+
+async function handleAuthStateChange(session) {
+  if (session?.user) {
+    currentUser = session.user;
+    cloudEnabled = true;
+    hideAuthScreen();
+    setSyncStatus('syncing', 'Loading your data…');
+    await mergeLocalWithCloud();
+    initApp();
+    drainPendingSync();
+  } else {
+    currentUser = null;
+    showAuthScreen();
+  }
+}
+
+// On first cloud login, push any local-only campaigns (non-seed) up so nothing is lost
+async function mergeLocalWithCloud() {
+  await fetchFromCloud();
+  // If the user has local-only data and cloud is empty, push local to cloud
+  const localOnly = JSON.parse(localStorage.getItem('roi-campaigns') || '[]').filter(c => c.id && !c.id.startsWith('seed-'));
+  if (campaigns.length === 0 && localOnly.length > 0) {
+    if (confirm(`You have ${localOnly.length} local campaigns that aren't in the cloud yet. Upload them now?`)) {
+      for (const c of localOnly) {
+        try { await sb.from(CLOUD_TABLE).upsert(toDbRow(c), { onConflict: 'id' }); } catch(e) { console.error(e); }
+      }
+      await fetchFromCloud();
+    }
+  }
+}
+
+// ============================================================
+// LEGACY FUNCTION ADAPTERS
+// ============================================================
+function loadData() { loadLocalData(); }
+
+function saveData() {
+  saveLocalData();
+}
+
+// Save a single campaign record (local + cloud)
+async function saveRecord(c) {
+  saveLocalData();
+  if (cloudEnabled && currentUser) await pushToCloud(c);
+}
+
+async function deleteRecord(id) {
+  saveLocalData();
+  if (cloudEnabled && currentUser) await deleteFromCloud(id);
 }
 
 // ============================================================
@@ -1392,6 +1834,7 @@ function resetForm() {
   document.getElementById('f-id').value = '';
   document.getElementById('form-title').textContent = 'Add New Campaign';
   document.getElementById('form-last-updated').textContent = '';
+  document.getElementById('autosave-indicator').style.display = 'none';
   document.getElementById('tactic-group').style.display = 'none';
   document.getElementById('guerrilla-section').style.display = 'none';
   editingId = null;
@@ -1432,10 +1875,14 @@ function editCampaign(id) {
   fset('f-never', c.never);         fset('f-notes', c.notes);
 }
 
-function saveCampaign(e) {
-  e.preventDefault();
+async function saveCampaign(e) {
+  if (e) e.preventDefault();
   const gv = id => (document.getElementById(id).value||'').trim();
   const gn = id => parseFloat(document.getElementById(id).value)||0;
+
+  const name = gv('f-name');
+  const channel = gv('f-channel');
+  if (!name || !channel) return; // required fields — autosave waits
 
   const spend = gn('f-total-spend') || (gn('f-actual-spend')+gn('f-print-cost')+gn('f-placement-cost')+gn('f-labor-cost')+gn('f-other-costs'));
 
@@ -1444,7 +1891,7 @@ function saveCampaign(e) {
 
   const c = {
     id: gv('f-id') || ('c-'+Date.now()),
-    name: gv('f-name'), channel: gv('f-channel'), tactic: gv('f-tactic'),
+    name, channel, tactic: gv('f-tactic'),
     audience: gv('f-audience'), zip: gv('f-zip'), city: gv('f-city'), state: gv('f-state'),
     start: gv('f-start'), end: gv('f-end'), status: gv('f-status'),
     budget: gn('f-budget'), actualSpend: gn('f-actual-spend'),
@@ -1469,23 +1916,55 @@ function saveCampaign(e) {
     if (idx >= 0) campaigns[idx] = c;
   } else {
     campaigns.unshift(c);
+    editingId = c.id;
+    document.getElementById('f-id').value = c.id;
+    document.getElementById('form-title').textContent = 'Edit Campaign';
   }
 
-  saveData();
-  showToast(editingId ? 'Campaign updated!' : 'Campaign saved!');
-  editingId = null;
-  showPage('campaigns');
+  await saveRecord(c);
+
+  // If the submit event was the trigger (full save), go back to list
+  if (e && e.type === 'submit') {
+    showToast(existing ? 'Campaign updated!' : 'Campaign saved!');
+    editingId = null;
+    showPage('campaigns');
+  } else {
+    // Autosave — just flash indicator
+    showAutosaveIndicator('Saved');
+  }
 }
 
-function deleteCampaign(id) {
+// Autosave — debounced on form inputs
+function scheduleAutosave() {
+  if (!document.getElementById('page-add').classList.contains('active')) return;
+  const name = (document.getElementById('f-name').value||'').trim();
+  const channel = (document.getElementById('f-channel').value||'').trim();
+  if (!name || !channel) return;
+
+  showAutosaveIndicator('Saving…', true);
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { saveCampaign(null); }, 800);
+}
+
+function showAutosaveIndicator(text, pending) {
+  const el = document.getElementById('autosave-indicator');
+  const tx = document.getElementById('autosave-text');
+  if (!el) return;
+  el.style.display = '';
+  tx.textContent = pending ? '○ ' + text : '✓ ' + text;
+  tx.style.color = pending ? 'var(--yellow)' : 'var(--green)';
+}
+
+async function deleteCampaign(id) {
   if (!confirm('Delete this campaign? This cannot be undone.')) return;
   campaigns = campaigns.filter(c => c.id !== id);
-  saveData();
+  saveLocalData();
+  await deleteRecord(id);
   renderCampaignsTable();
   showToast('Campaign deleted.');
 }
 
-function duplicateCampaign(id) {
+async function duplicateCampaign(id) {
   const c = campaigns.find(x => x.id === id);
   if (!c) return;
   const copy = JSON.parse(JSON.stringify(c));
@@ -1495,7 +1974,7 @@ function duplicateCampaign(id) {
   copy.createdAt = new Date().toISOString();
   copy.updatedAt = copy.createdAt;
   campaigns.unshift(copy);
-  saveData();
+  await saveRecord(copy);
   renderCampaignsTable();
   showToast('Campaign duplicated! Edit the copy to update details.');
 }
@@ -1947,16 +2426,60 @@ function showToast(msg) {
 // ============================================================
 // INIT
 // ============================================================
-function init() {
-  loadData();
+function initApp() {
+  // Seed if totally empty and running local-only mode
+  if (!cloudEnabled && campaigns.length === 0) {
+    campaigns = JSON.parse(JSON.stringify(SEED_DATA));
+    saveLocalData();
+  }
   populateFormSelects();
   updateSortHeaders();
-  // Hide tactic filter initially
   document.getElementById('filter-tactic').style.display = 'none';
+
+  // Attach autosave listeners to form fields
+  document.querySelectorAll('#campaign-form input, #campaign-form select, #campaign-form textarea').forEach(el => {
+    if (el.id === 'f-id') return;
+    const evt = (el.tagName === 'SELECT' || el.type === 'date') ? 'change' : 'input';
+    el.addEventListener(evt, scheduleAutosave);
+  });
+
   renderDashboard();
 }
 
-init();
+async function boot() {
+  loadLocalData();
+
+  const configured = initSupabase();
+  if (!configured) {
+    // Local-only mode — show auth screen with warning, user can continue locally
+    document.getElementById('config-warning').style.display = '';
+    document.getElementById('auth-submit').disabled = true;
+    document.getElementById('auth-submit').textContent = 'Not configured';
+    showAuthScreen();
+    return;
+  }
+
+  // Listen for auth changes (login, logout, token refresh)
+  sb.auth.onAuthStateChange((event, session) => {
+    handleAuthStateChange(session);
+  });
+
+  // Check for existing session
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) {
+    await handleAuthStateChange(session);
+  } else {
+    showAuthScreen();
+  }
+}
+
+// Initialize auth tab default
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('auth-form');
+  if (form) form.dataset.mode = 'signin';
+});
+
+boot();
 </script>
 </body>
 </html>
